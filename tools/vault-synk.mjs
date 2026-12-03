@@ -99,8 +99,9 @@ function slug(s) {
     .replaceAll('å', 'a').replaceAll('ø', 'o').replaceAll('æ', 'ae')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'uten-navn';
 }
-const iDag = () => new Date().toISOString().slice(0, 10);
-const naa  = () => new Date().toISOString().slice(0, 16).replace('T', ' ');
+// Lokal dato og tid (sv-SE gir ÅÅÅÅ-MM-DD), så datoene stemmer også rett etter midnatt.
+const iDag = () => new Date().toLocaleDateString('sv-SE');
+const naa  = () => new Date().toLocaleString('sv-SE').slice(0, 16);
 
 // Behold created fra eksisterende fil; skriv bare når innholdet (minus
 // updated-linja) faktisk er endret, så iCloud slipper unødig churn.
@@ -174,6 +175,9 @@ function omProsjektet(p) {
   if (typeAv(p)[0] === 'frist' && p.sluttdato) rader.push('- Sluttdato: ' + p.sluttdato);
   if (p.maal) rader.push('- Mål: ' + p.maal);
   if (p.nesteSteg) rader.push('- Neste steg: ' + p.nesteSteg);
+  // Steg krysset av i appen (v6.11), de fem siste, nyeste først.
+  const gjort = (Array.isArray(p.stegGjort) ? p.stegGjort : []).filter(x => x && x.tekst).slice(-5).reverse();
+  if (gjort.length) rader.push('- Steg gjort:\n' + gjort.map(x => '  - ' + (x.dato ? x.dato + ': ' : '') + x.tekst).join('\n'));
   return seksjon('Om prosjektet', rader);
 }
 
@@ -189,6 +193,78 @@ function prosjektNotat(p, data, created) {
     + seksjon('To do (' + apneT.length + ' åpne)', todos.filter(Boolean).map(radTodo))
     + seksjon('Milepæler (' + apneO.length + ' åpne)', oppgaver.filter(Boolean).map(radOppgave))
     + seksjon('Leveranser', aktiv.filter(Boolean).map(radLeveranse));
+}
+
+// ── Til gjennomgang (v6.11) ──────────────────────────────────────────────────
+// Samme regler som _gjennomgang() i index.html (Oversikt, Gjennomgang). Endres
+// reglene, endre begge steder.
+const STILLE_DAGER = 30, GAMMEL_UTEN_FRIST = 60;
+function datoMinus(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); }
+const dagerSiden = ds => Math.round((new Date(iDag() + 'T00:00:00') - new Date(ds + 'T00:00:00')) / 86400000);
+const venter = t => !!(t && t.venter && !t.fullfort);
+const harNesteSteg = p => ['langsiktig', 'frist'].includes(typeAv(p)[0]);
+function sistRort(p, d) {
+  let sist = '';
+  const ta = ds => { if (typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}/.test(ds) && ds.slice(0, 10) > sist) sist = ds.slice(0, 10); };
+  ta(p.endret); ta(p.opprettet);
+  [...(d.todos || []), ...(d.oppgaver || [])].forEach(x => { if (x) { ta(x.opprettet); ta(x.fullfortDato); } });
+  (d.flog || []).forEach(f => f && ta(f.dato));
+  return sist || null;
+}
+function gjennomgang(prosjekter, dataPerPid) {
+  const i = iDag(), grense = datoMinus(GAMMEL_UTEN_FRIST);
+  const g = { forfalt: [], purr: [], milepaeler: [], gamle: [], utenSteg: [], stille: [], tomt: [], sluttPassert: [] };
+  for (const p of prosjekter) {
+    const d = dataPerPid[p.id] || {};
+    const T = (d.todos || []).filter(t => t && !t.fullfort);
+    const O = (d.oppgaver || []).filter(o => o && !o.fullfort);
+    for (const t of T) {
+      if (venter(t) && t.purreDato && t.purreDato <= i) g.purr.push({ p, x: t });
+      else if (venter(t)) continue;
+      else if (t.frist && t.frist < i) g.forfalt.push({ p, x: t });
+      else if (!t.frist && !(t.planlagt && t.planlagt >= i) && t.opprettet && String(t.opprettet).slice(0, 10) <= grense) g.gamle.push({ p, x: t });
+    }
+    for (const o of O) {
+      const del = (d.todos || []).filter(t => t && t.oppgaveId === o.id);
+      if (del.length && del.every(t => t.fullfort)) g.milepaeler.push({ p, x: o });
+      else if (o.frist && o.frist < i) g.forfalt.push({ p, x: o });
+    }
+    const type = typeAv(p)[0];
+    if (harNesteSteg(p) && !p.nesteSteg) g.utenSteg.push({ p });
+    else if (type === 'langsiktig') {
+      const s = sistRort(p, d), n = s ? dagerSiden(s) : 0;
+      if (n >= STILLE_DAGER) g.stille.push({ p, n });
+    }
+    if (type === 'frist' && p.sluttdato && p.sluttdato < i) g.sluttPassert.push({ p });
+    else if (type !== 'langsiktig') {
+      const fram = T.some(t => t.frist && t.frist >= i) || O.some(o => o.frist && o.frist >= i)
+        || (d.aktiviteter || []).some(a => a && (a.datoTil || a.dato || '') >= i);
+      if (!fram) g.tomt.push({ p });
+    }
+  }
+  g.forfalt.sort((a, b) => a.x.frist.localeCompare(b.x.frist));
+  return g;
+}
+function gjennomgangTekst(prosjekter, dataPerPid) {
+  const g = gjennomgang(prosjekter, dataPerPid);
+  const lenke = p => '[' + p.navn + '](' + slug(p.navn) + '.md)';
+  const navn = x => x.tittel || x.beskrivelse || '(uten navn)';
+  const del = [
+    ['Forfalt', g.forfalt, ({ p, x }) => navn(x) + ' (frist ' + x.frist + ') i ' + lenke(p)],
+    ['Purr', g.purr, ({ p, x }) => navn(x) + ' (venter på ' + x.venter + ', purr ' + x.purreDato + ') i ' + lenke(p)],
+    ['Milepæler der alt er gjort', g.milepaeler, ({ p, x }) => navn(x) + ' i ' + lenke(p)],
+    ['Uten frist i over to måneder', g.gamle, ({ p, x }) => navn(x) + ' (lagt inn ' + String(x.opprettet).slice(0, 10) + ') i ' + lenke(p)],
+    ['Uten neste steg', g.utenSteg, ({ p }) => lenke(p) + ' (' + typeAv(p)[1] + ')'],
+    ['Ligger stille', g.stille, ({ p, n }) => lenke(p) + ': ikke rørt på ' + n + ' dager; neste steg: ' + p.nesteSteg],
+    ['Ingenting planlagt framover', g.tomt, ({ p }) => lenke(p) + ': ingen frister, milepæler eller leveranser fra i dag'],
+    ['Sluttdatoen er passert', g.sluttPassert, ({ p }) => lenke(p) + ' (slutt ' + p.sluttdato + ')'],
+  ].filter(([, liste]) => liste.length);
+  const antall = del.reduce((n, [, liste]) => n + liste.length, 0);
+  if (!antall) return '## Til gjennomgang\n\nIngenting å rydde.\n\n';
+  return '## Til gjennomgang\n\n'
+    + 'Det samme som Oversikt, Gjennomgang i appen: ' + antall + (antall === 1 ? ' punkt' : ' punkter') + '.\n\n'
+    + del.map(([tittel, liste, rad]) => '### ' + tittel + '\n\n' + liste.map(x => '- ' + rad(x)).join('\n')).join('\n\n')
+    + '\n\n';
 }
 
 function oversiktNotat(prosjekter, dataPerPid, innboksAntall, created) {
@@ -211,6 +287,7 @@ function oversiktNotat(prosjekter, dataPerPid, innboksAntall, created) {
   return frontmatter('Oversikt over Prosjekt-planlegger', created, 'active') + '\n\n'
     + ADVARSEL + '\n\n'
     + '## Prosjekter\n\n' + (grupper.join('\n\n') || '- (ingen prosjekter)') + '\n\n'
+    + gjennomgangTekst(prosjekter, dataPerPid)
     + '## Status\n\n'
     + '- Sist synket: ' + naa() + '\n'
     + '- Siri-innboks: ' + innboksAntall + (innboksAntall === 1 ? ' fangst' : ' fangster') + ' venter på at appen åpnes\n';

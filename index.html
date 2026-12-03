@@ -2095,9 +2095,11 @@
     .felt-rad input[type="date"] { flex: 0 0 9.375rem; }
     /* Smal skjerm: tittelen får hele linja, merkene legger seg under den. */
     @media (max-width: 899px) {
-      .plan-rad, #startInnhold .todo-kort { flex-wrap: wrap; row-gap: 0.375rem; }
-      .plan-rad .start-tekst, #startInnhold .todo-kort .start-tekst { flex: 1 1 calc(100% - 2.5rem); white-space: normal; }
-      .plan-rad .start-tekst + *, #startInnhold .todo-kort .start-tekst + * { margin-left: 2.25rem; }
+      .plan-rad, #startInnhold .todo-kort, #kalender-status-view .todo-kort, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) { flex-wrap: wrap; row-gap: 0.375rem; }
+      .plan-rad .start-tekst, #startInnhold .todo-kort .start-tekst,
+      #kalender-status-view .todo-kort .start-tekst, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) .start-tekst { flex: 1 1 calc(100% - 2.5rem); white-space: normal; }
+      .plan-rad .start-tekst + *, #startInnhold .todo-kort .start-tekst + *,
+      #kalender-status-view .todo-kort .start-tekst + *, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) .start-tekst + * { margin-left: 2.25rem; }
       /* Smal skjerm: boksen til venstre, tid, tekst og prosjekt stablet ved siden av. */
       .tp-rad { grid-template-columns: 1.375rem minmax(0, 1fr); row-gap: 0.1875rem; column-gap: 0.75rem; }
       .tp-hake { grid-row: 1; align-self: start; margin-top: 1px; }
@@ -2248,6 +2250,61 @@
     .pm-type input { grid-row: 1 / 3; margin-top: 0.1875rem; }
     .pm-type-navn { font-size: 0.875rem; font-weight: 800; color: var(--blekk); }
     .pm-type-om { font-size: 0.75rem; color: var(--dempet); line-height: 1.35; }
+
+    /* ── Neste steg og gjennomgang (v6.11) ── */
+    .steg-blokk { display: flex; flex-direction: column; gap: 0.125rem; }
+    .steg-rad { display: flex; align-items: flex-start; gap: 0.5rem; }
+    .steg-hake {
+      flex-shrink: 0; width: 1rem; height: 1rem; margin-top: 0.125rem; padding: 0; cursor: pointer;
+      border: 2px solid var(--blekk); border-radius: 50%; background: transparent;
+    }
+    .steg-hake:hover { background: var(--gul); }
+    button.status-steg {
+      background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left;
+      font-family: var(--font-body); color: var(--blekk); min-width: 0;
+    }
+    button.status-steg:hover { text-decoration: underline; text-underline-offset: 3px; }
+    .steg-gjort-etikett { margin-top: 0.375rem; }
+    .steg-gjort { display: flex; align-items: baseline; gap: 0.375rem; font-size: 0.75rem; line-height: 1.4; color: var(--dempet); }
+    .steg-gjort svg { flex-shrink: 0; color: var(--ok, var(--dempet)); position: relative; top: 0.0625rem; }
+    .steg-gjort-tekst { flex: 1; min-width: 0; }
+    .steg-gjort-dato { font-family: var(--font-mono); font-size: 0.6875rem; white-space: nowrap; }
+    .steg-ferdig { margin: 0 0 1rem; }
+    .steg-ferdig-rad { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.9375rem; font-weight: 600; color: var(--blekk); }
+    .steg-ferdig-rad svg { flex-shrink: 0; color: var(--ok, var(--blekk)); }
+    .sp-steg-hake {
+      display: inline-block; position: relative; width: 0.625rem; height: 0.625rem; margin-right: 0.375rem;
+      border: 1.5px solid currentColor; border-radius: 50%; vertical-align: -0.0625rem; cursor: pointer;
+    }
+    .sp-steg-hake::after { content: ''; position: absolute; inset: -0.375rem; }
+    .sp-steg-hake:hover { background: currentColor; }
+    .gj-rad { align-items: center; }
+    .gj-rad .status-prikk { margin: 0 0.1875rem; }
+    .gj-tekst { flex: 1; min-width: 0; }
+    .gj-under { font-size: 0.75rem; line-height: 1.4; color: var(--dempet); margin-top: 0.0625rem; }
+    .gj-knapper { display: flex; gap: 0.375rem; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
+    .gj-knapp {
+      font-family: var(--font-ui); font-weight: 700; font-size: 0.75rem; padding: 0.3125rem 0.625rem; cursor: pointer;
+      background: var(--papir-lys); color: var(--blekk); border: 1px solid var(--linje); border-radius: var(--hjorne); white-space: nowrap;
+    }
+    .gj-knapp:hover { border-color: var(--blekk); background: var(--gul); }
+    @media (max-width: 899px) {
+      /* Fem visninger under Oversikt: smalere knapper, så rada får plass. */
+      .kal-visning-toggle button { padding-inline: 0.125rem; letter-spacing: .01em; font-size: 0.6875rem; }
+      .gj-rad { flex-wrap: wrap; }
+      .gj-knapper { width: 100%; justify-content: flex-start; padding-left: 1.125rem; }
+    }
+
+    /* ── Fullt lager (v6.11) ── */
+    .lager-varsel {
+      position: fixed; left: 50%; bottom: 1rem; transform: translateX(-50%); z-index: 10000;
+      width: min(40rem, calc(100% - 2rem)); box-sizing: border-box; padding: 0.75rem 1rem;
+      background: var(--fare); color: var(--lys); border-radius: var(--hjorne); box-shadow: var(--skygge);
+      font-family: var(--font-body); font-size: 0.8125rem; line-height: 1.45;
+    }
+    .lager-varsel strong { font-family: var(--font-ui); font-weight: 800; }
+    .lager-bruk { font-size: 0.75rem; color: var(--dempet); line-height: 1.5; margin: 0.875rem 0 0; }
+    .lager-bruk.nesten-fullt { color: var(--fare); font-weight: 700; }
   </style>
 </head>
 <body>
@@ -2368,11 +2425,13 @@
     </div>
     <div class="kal-visning-toggle">
       <button id="toggleStatus"    class="kal-toggle-knapp aktiv" onclick="byttKalVisning('status')">Status</button>
+      <button id="toggleGjennomgang" class="kal-toggle-knapp"     onclick="byttKalVisning('gjennomgang')">Gjennomgang</button>
       <button id="toggleTidslinje" class="kal-toggle-knapp"       onclick="byttKalVisning('tidslinje')">Tidslinje</button>
       <button id="toggleMaaned"    class="kal-toggle-knapp"       onclick="byttKalVisning('maaned')">Måned</button>
       <button id="toggleUke"       class="kal-toggle-knapp"       onclick="byttKalVisning('uke')">Uke</button>
     </div>
     <div id="kalender-status-view"></div>
+    <div id="kalender-gjennomgang-view" style="display:none;"></div>
     <div id="kalender-tidslinje-view" style="display:none;">
       <div class="tidslinje-skala" id="tidslinjeSkalaRad">
         <button id="metaTidslinjeKnapp" class="tidslinje-skala-knapp" onclick="toggleMetaTidslinje()" style="display:none;">Meta</button>
@@ -2438,7 +2497,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.10</div>
+<div class="versjon">Prosjekt-planlegger v6.11</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -2627,6 +2686,7 @@
     <div class="modal-body">
       <p style="font-size:0.75rem;color:var(--dempet);margin:0 0 0.75rem;line-height:1.5;">Appen tar automatisk vare på de 5 siste ulike tilstandene ved oppstart. Gjenopprett hele appen til et tidligere punkt om noe skulle gå galt.</p>
       <div id="backupListe"></div>
+      <p class="lager-bruk" id="lagerBruk"></p>
     </div>
     <div class="modal-footer">
       <div class="knapp-gruppe">
@@ -2726,6 +2786,31 @@
       <div class="knapp-gruppe">
         <button class="knapp-sek" onclick="lukkModal('prosjektModal')">Avbryt</button>
         <button class="knapp-primær" onclick="lagreProsjektModal()">Lagre</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="stegModal">
+  <div class="modal" style="max-width:28rem;">
+    <div class="modal-header">
+      <div class="modal-tittel" id="stegModalTittel">Neste steg</div>
+      <button class="lukk-knapp" onclick="lukkModal('stegModal')">×</button>
+    </div>
+    <div class="modal-body">
+      <div class="steg-ferdig" id="stegFerdig">
+        <span class="status-etikett">Ferdig med</span>
+        <div class="steg-ferdig-rad"><svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="stegFerdigTekst"></span></div>
+      </div>
+      <div class="felt">
+        <label for="stegNytt" id="stegNyttEtikett">Neste steg</label>
+        <input type="text" id="stegNytt" maxlength="200" placeholder="Det neste konkrete du skal gjøre" onkeydown="if (event.key === 'Enter') { event.preventDefault(); lagreStegModal(); }" />
+      </div>
+    </div>
+    <div class="modal-footer">
+      <div class="knapp-gruppe">
+        <button class="knapp-sek" onclick="lukkModal('stegModal')">Avbryt</button>
+        <button class="knapp-primær" id="stegLagre" onclick="lagreStegModal()">Lagre</button>
       </div>
     </div>
   </div>
@@ -3110,23 +3195,104 @@
 
 <script>
   /* ──────────────────────────────
+     LAGRING I NETTLESEREN (v6.11)
+     localStorage deles med de andre appene på eiriksorbo.github.io, ca. 5 MB
+     til sammen. Før stoppet en full lagring lagre() midt i: endringen ble
+     ikke lagret lokalt og ikke sendt til skyen (synken leser den lokale
+     kopien), og neste synk kunne ta den bort fra skjermen igjen. Nå går alle
+     lesinger og skrivinger hit. Er lageret fullt, slettes appens egne
+     sikkerhetskopier først (eldste først), så hurtiglageret for dagsplanene.
+     Hjelper ikke det, holdes verdien i minnet: appen og synken ser den
+     likevel, så den sendes til skyen som vanlig, og et varsel står til det
+     er plass igjen. Står først i skriptet, fordi oppstarten leser herfra.
+  ────────────────────────────── */
+  const _lsMinne = new Map();
+  function _lsKvotefeil(e) {
+    return !!e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED' || e.code === 22 || e.code === 1014);
+  }
+  // Rå kall med vilje: dette er det som gir plass.
+  function _lsFrigjør() {
+    for (let i = 4; i >= 0; i--) {
+      if (localStorage.getItem('lp_backup_' + i) !== null) { localStorage.removeItem('lp_backup_' + i); return true; }
+    }
+    if (localStorage.getItem('dagsplaner_cache') !== null) { localStorage.removeItem('dagsplaner_cache'); return true; }
+    return false;
+  }
+  function _lsSett(k, v) {
+    v = String(v);
+    let frigjort = false;
+    for (;;) {
+      try {
+        localStorage.setItem(k, v);
+        if (_lsMinne.delete(k) && !_lsMinne.size) _lsVarsel(false);
+        if (frigjort) setTimeout(() => { if (typeof visAngreToast === 'function') visAngreToast('Lageret i nettleseren var fullt. Gamle sikkerhetskopier i appen ble slettet for å gi plass.'); }, 0);
+        return true;
+      } catch (e) {
+        if (_lsKvotefeil(e) && _lsFrigjør()) { frigjort = true; continue; }
+        _lsMinne.set(k, v);
+        _lsVarsel(true);
+        console.error('[LAGER] Fikk ikke lagret ' + k + ' i nettleseren:', e && (e.name || e.message));
+        return false;
+      }
+    }
+  }
+  function _lsLes(k) {
+    if (_lsMinne.has(k)) return _lsMinne.get(k);
+    try { return localStorage.getItem(k); } catch (e) { return null; }
+  }
+  function _lsFjern(k) {
+    const iMinne = _lsMinne.delete(k);
+    try { localStorage.removeItem(k); } catch (e) { /* ingenting å fjerne */ }
+    if (iMinne && !_lsMinne.size) _lsVarsel(false);
+  }
+  // Varselet står til alt som ligger i minnet, har fått plass i lageret.
+  function _lsVarsel(på) {
+    let el = document.getElementById('lagerVarsel');
+    if (!på) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'lagerVarsel';
+    el.className = 'lager-varsel';
+    el.setAttribute('role', 'alert');
+    el.innerHTML = '<strong>Nettleserens lager er fullt.</strong> '
+      + '<span>Nye endringer lagres ikke på denne enheten, bare i skyen. La appen stå åpen til den har synkronisert. '
+      + 'Lageret deles med de andre appene dine på eiriksorbo.github.io, så slett data i en av dem for å få plass.</span>';
+    (document.body || document.documentElement).appendChild(el);
+  }
+  // Omtrentlig bruk i byte (tegn × 2, slik nettleserne regner). Grensen er ca.
+  // 5 MB per adresse; Chrome tillater noe mer, Safari omtrent dette.
+  const _LS_GRENSE = 5 * 1024 * 1024;
+  function _lsBruk() {
+    let alt = 0, egen = 0;
+    try {
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i) || '';
+        const n = (k.length + (localStorage.getItem(k) || '').length) * 2;
+        alt += n;
+        if (k.startsWith('lp_') || k === 'dagsplaner_cache') egen += n;
+      }
+    } catch (e) { /* lageret er utilgjengelig */ }
+    return { alt, egen, grense: _LS_GRENSE };
+  }
+
+  /* ──────────────────────────────
      PROSJEKTER
   ────────────────────────────── */
-  let prosjekter = JSON.parse(localStorage.getItem('lp_prosjekter') || '[]');
-  let aktivtProsjektId = localStorage.getItem('lp_aktivt_prosjekt') || null;
+  let prosjekter = JSON.parse(_lsLes('lp_prosjekter') || '[]');
+  let aktivtProsjektId = _lsLes('lp_aktivt_prosjekt') || null;
 
   // ── Migrer eksisterende data til første prosjekt ──
-  if (prosjekter.length === 0 && localStorage.getItem('lp_a')) {
+  if (prosjekter.length === 0 && _lsLes('lp_a')) {
     const migrertId = Date.now().toString(36) + Math.random().toString(36).slice(2);
     prosjekter = [{ id: migrertId, navn: 'Prosjekter', farge: '#e8654a', opprettet: _lokalDatoStr() }];
     aktivtProsjektId = migrertId;
     // Flytt eksisterende nøkler til prosjekt-nøkler
     ['a','o','t','k','tl','fa','fo'].forEach(suffix => {
-      const v = localStorage.getItem('lp_' + suffix);
-      if (v) { localStorage.setItem('lp_' + migrertId + '_' + suffix, v); localStorage.removeItem('lp_' + suffix); }
+      const v = _lsLes('lp_' + suffix);
+      if (v) { _lsSett('lp_' + migrertId + '_' + suffix, v); _lsFjern('lp_' + suffix); }
     });
-    localStorage.setItem('lp_prosjekter', JSON.stringify(prosjekter));
-    localStorage.setItem('lp_aktivt_prosjekt', aktivtProsjektId);
+    _lsSett('lp_prosjekter', JSON.stringify(prosjekter));
+    _lsSett('lp_aktivt_prosjekt', aktivtProsjektId);
   } else if (prosjekter.length === 0) {
     // Tom lokal kopi: ny bruker, ny nettleser eller slettede nettstedsdata.
     // Prosjektet er en plassholder (auto) til innloggingen viser hva skyen har.
@@ -3134,19 +3300,19 @@
     const nyId = Date.now().toString(36) + Math.random().toString(36).slice(2);
     prosjekter = [{ id: nyId, navn: 'Mitt prosjekt', farge: '#e8654a', opprettet: _lokalDatoStr(), auto: true }];
     aktivtProsjektId = nyId;
-    localStorage.setItem('lp_prosjekter', JSON.stringify(prosjekter));
-    localStorage.setItem('lp_aktivt_prosjekt', aktivtProsjektId);
+    _lsSett('lp_prosjekter', JSON.stringify(prosjekter));
+    _lsSett('lp_aktivt_prosjekt', aktivtProsjektId);
   } else if (!aktivtProsjektId) {
     aktivtProsjektId = prosjekter[0].id;
-    localStorage.setItem('lp_aktivt_prosjekt', aktivtProsjektId);
+    _lsSett('lp_aktivt_prosjekt', aktivtProsjektId);
   }
 
   // Hjelpefunksjon: localStorage-nøkkel for aktivt prosjekt
   function _pk(suffix) { return 'lp_' + aktivtProsjektId + '_' + suffix; }
 
   function lagreProsjekter() {
-    localStorage.setItem('lp_prosjekter', JSON.stringify(prosjekter));
-    localStorage.setItem('lp_aktivt_prosjekt', aktivtProsjektId);
+    _lsSett('lp_prosjekter', JSON.stringify(prosjekter));
+    _lsSett('lp_aktivt_prosjekt', aktivtProsjektId);
   }
 
   function hentAktivtProsjekt() {
@@ -3159,20 +3325,20 @@
   window._settProsjektFraSky = function(nyProsjektListe, nyttAktivtId) {
     if (nyProsjektListe) {
       prosjekter = nyProsjektListe;
-      localStorage.setItem('lp_prosjekter', JSON.stringify(prosjekter));
+      _lsSett('lp_prosjekter', JSON.stringify(prosjekter));
     }
     if (nyttAktivtId && nyttAktivtId !== aktivtProsjektId) {
       aktivtProsjektId = nyttAktivtId;
-      localStorage.setItem('lp_aktivt_prosjekt', aktivtProsjektId);
+      _lsSett('lp_aktivt_prosjekt', aktivtProsjektId);
     }
   };
   window._migrLocalKeys = function(fraId, tilId) {
     ['a','o','t','k','tl','fa','fo'].forEach(suffix => {
       const oldKey = 'lp_' + fraId + '_' + suffix;
       const newKey = 'lp_' + tilId + '_' + suffix;
-      const v = localStorage.getItem(oldKey);
-      if (v && !localStorage.getItem(newKey)) localStorage.setItem(newKey, v);
-      localStorage.removeItem(oldKey);
+      const v = _lsLes(oldKey);
+      if (v && !_lsLes(newKey)) _lsSett(newKey, v);
+      _lsFjern(oldKey);
     });
   };
 
@@ -3271,7 +3437,7 @@
     }
     prosjekter = prosjekter.filter(x => x.id !== id);
     lagreProsjekter();
-    ['a','o','t','k','tl','fa','fo','base','dirty','flog'].forEach(s => localStorage.removeItem('lp_' + id + '_' + s));
+    ['a','o','t','k','tl','fa','fo','base','dirty','flog'].forEach(s => _lsFjern('lp_' + id + '_' + s));
     renderRamme();
     return true;
   };
@@ -3290,17 +3456,17 @@
     if (typeof renderRamme === 'function') renderRamme();
   }
 
-  let _visDagerIgjen = localStorage.getItem('lp_visDagerIgjen') !== 'false'; // default on
+  let _visDagerIgjen = _lsLes('lp_visDagerIgjen') !== 'false'; // default on
 
   function toggleVisDagerIgjen(vis) {
     _visDagerIgjen = vis;
-    localStorage.setItem('lp_visDagerIgjen', vis ? 'true' : 'false');
+    _lsSett('lp_visDagerIgjen', vis ? 'true' : 'false');
     oppdaterDagerIgjen();
   }
 
   // Hvor lenge fullførte oppgaver/todos blir i listen før auto-opprydding.
   function settRyddDager(val) {
-    localStorage.setItem('lp_ryddDager', val);
+    _lsSett('lp_ryddDager', val);
     ryddFullforte();
     oppdaterAktivPanel();
   }
@@ -3346,7 +3512,7 @@
   // aktive prosjektet letes det i de andre, så en rad aldri viser den rå id-en.
   function getKat(id, pid) {
     if (!id) return null;
-    const iProsjekt = p => _parseSafe(localStorage.getItem('lp_' + p + '_k'), []).find(k => k && k.id === id) || null;
+    const iProsjekt = p => _parseSafe(_lsLes('lp_' + p + '_k'), []).find(k => k && k.id === id) || null;
     if (pid && pid !== aktivtProsjektId) { const k = iProsjekt(pid); if (k) return k; }
     const lokal = kategorier.find(k => k.id === id);
     if (lokal) return lokal;
@@ -3390,13 +3556,13 @@
 
   function lastFilterState(nøkkel) {
     try {
-      const saved = JSON.parse(localStorage.getItem(nøkkel) || 'null');
+      const saved = JSON.parse(_lsLes(nøkkel) || 'null');
       const base = Object.fromEntries(katIds().map(k => [k, 1]));
       return saved ? { ...base, ...saved } : base;
     } catch { return Object.fromEntries(katIds().map(k => [k, 1])); }
   }
   function lagreFilterState(nøkkel, state) {
-    localStorage.setItem(nøkkel, JSON.stringify(state));
+    _lsSett(nøkkel, JSON.stringify(state));
   }
   let aktivitetFilterState = {};
   let oppgaveFilterState   = {};
@@ -3409,7 +3575,7 @@
   // dem, så de gjenopprettes når modusen slås av. Kalender (måned/uke) viser
   // fortsatt aktivt prosjekt: dagpanelet endrer de globale listene direkte.
   // Nye elementer går alltid til ett prosjekt: se _velgProsjektForNy.
-  let _alleModus = localStorage.getItem('lp_alleModus') === '1';
+  let _alleModus = _lsLes('lp_alleModus') === '1';
   let _metaFørAlle = false;
   let _prosjektValgtForNy = false;
   function _alleAktiv() { return _alleModus && prosjekter.filter(p => !p.arkivert).length > 1; }
@@ -3419,7 +3585,7 @@
     på = !!på;
     if (på === _alleModus) return;
     _alleModus = på;
-    try { localStorage.setItem('lp_alleModus', på ? '1' : '0'); } catch (e) { /* ikke kritisk */ }
+    try { _lsSett('lp_alleModus', på ? '1' : '0'); } catch (e) { /* ikke kritisk */ }
     // Tidslinjen følger modusen (meta = alle prosjekter), og går tilbake etterpå.
     if (på) { _metaFørAlle = _metaTidslinjeAktiv; _metaTidslinjeAktiv = true; }
     else    { _metaTidslinjeAktiv = _metaFørAlle; }
@@ -3530,7 +3696,7 @@
     const kildePid = aktivtProsjektId;
 
     // Kategori: følger med ved likt navn i målprosjektet, ellers ingen.
-    const målKat = _parseSafe(localStorage.getItem('lp_' + målPid + '_k'), []) || [];
+    const målKat = _parseSafe(_lsLes('lp_' + målPid + '_k'), []) || [];
     const katMap = katId => {
       if (!katId) return null;
       const k = kategorier.find(x => x.id === katId);
@@ -3561,9 +3727,9 @@
     } else {
       // Ikke innlogget: bare lokal lagring.
       const leggTil = (nøkkel, nye) => {
-        const liste = _parseSafe(localStorage.getItem('lp_' + målPid + '_' + nøkkel), []) || [];
+        const liste = _parseSafe(_lsLes('lp_' + målPid + '_' + nøkkel), []) || [];
         nye.forEach(n => { if (!liste.some(x => x && x.id === n.id)) liste.push(n); });
-        localStorage.setItem('lp_' + målPid + '_' + nøkkel, JSON.stringify(liste));
+        _lsSett('lp_' + målPid + '_' + nøkkel, JSON.stringify(liste));
       };
       leggTil('a', nyeL); leggTil('o', nyeM); leggTil('t', nyeT);
       ok = true;
@@ -3705,13 +3871,13 @@
   // ellers hevder enheten å ha nyere data enn skyen ved neste oppstart, og
   // overskriver det som ble gjort på en annen enhet.
   function lagre(stille) {
-    localStorage.setItem(_pk('a'), JSON.stringify(aktiviteter));
-    localStorage.setItem(_pk('o'), JSON.stringify(oppgaver));
-    localStorage.setItem(_pk('t'), JSON.stringify(todos));
-    localStorage.setItem(_pk('k'), JSON.stringify(kategorier));
+    _lsSett(_pk('a'), JSON.stringify(aktiviteter));
+    _lsSett(_pk('o'), JSON.stringify(oppgaver));
+    _lsSett(_pk('t'), JSON.stringify(todos));
+    _lsSett(_pk('k'), JSON.stringify(kategorier));
     // Marker prosjektet som «endret lokalt, ikke bekreftet synket» — brukes til
     // å hindre at en senere sky-henting overskriver usynkede endringer.
-    if (!stille) localStorage.setItem(_pk('dirty'), Date.now().toString());
+    if (!stille) _lsSett(_pk('dirty'), Date.now().toString());
     oppdaterForfaltBadge();
     _planleggVarsler();
     planleggReRender();
@@ -3842,7 +4008,7 @@
   function _sistRørt(p) {
     const d = p.id === aktivtProsjektId ? { todos, oppgaver } : _hentProsjektData(p.id);
     let flog = [];
-    try { flog = JSON.parse(localStorage.getItem('lp_' + p.id + '_flog') || '[]') || []; } catch (e) { flog = []; }
+    try { flog = JSON.parse(_lsLes('lp_' + p.id + '_flog') || '[]') || []; } catch (e) { flog = []; }
     let sist = '';
     const ta = ds => { if (typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}/.test(ds) && ds.slice(0, 10) > sist) sist = ds.slice(0, 10); };
     ta(p.endret); ta(p.opprettet);
@@ -3875,17 +4041,260 @@
     return d.getDate() + '. ' + MAANEDER[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '');
   }
 
+  // ── Neste steg som kan krysses av (v6.11) ────────────────────────────────
+  // Prosjekter med frist og langsiktige prosjekter har et neste steg. Krysser
+  // du det av, flyttes det til p.stegGjort ({ tekst, dato }, eldste først, de
+  // 30 siste), og du blir bedt om det neste. stegGjort ligger i prosjektlista
+  // og synkes med den, som maal og nesteSteg. Avkryssingen setter endret, så
+  // prosjektet ikke lenger regnes som stille.
+  const _STEG_MAKS = 30;
+  function _harNesteSteg(p) { return ['langsiktig', 'frist'].includes(prosjektType(p)); }
+  let _stegPid = null, _stegFerdig = false;
+  function åpneStegModal(pid, ferdig) {
+    const p = prosjekter.find(x => x.id === pid);
+    if (!p) return;
+    _stegPid = pid;
+    _stegFerdig = !!(ferdig && p.nesteSteg);
+    document.getElementById('stegModalTittel').textContent = p.navn;
+    document.getElementById('stegFerdig').style.display = _stegFerdig ? '' : 'none';
+    document.getElementById('stegFerdigTekst').textContent = _stegFerdig ? p.nesteSteg : '';
+    const inp = document.getElementById('stegNytt');
+    inp.value = _stegFerdig ? '' : (p.nesteSteg || '');
+    document.getElementById('stegNyttEtikett').textContent = _stegFerdig ? 'Hva er neste steg nå?' : 'Neste steg';
+    document.getElementById('stegLagre').textContent = _stegFerdig ? 'Kryss av' : 'Lagre';
+    document.getElementById('stegModal').classList.add('vis');
+    setTimeout(() => inp.focus(), 50);
+  }
+  // Lagre endrede prosjektfelt lokalt og i skyen, og tegn på nytt.
+  function _lagreProsjektFelt(p) {
+    delete p.auto;   // et prosjekt med neste steg er ikke en tom plassholder
+    lagreProsjekter();
+    if (window._currentUid && window._lagreTilSky) window._lagreTilSky(window._currentUid, p.id);
+    renderRamme();
+    _renderOversikt();
+  }
+  function _feltFør(p) { return { nesteSteg: p.nesteSteg, stegGjort: p.stegGjort, endret: p.endret }; }
+  function _settFeltTilbake(pid, før) {
+    const p = prosjekter.find(x => x.id === pid);
+    if (!p) return;
+    Object.entries(før).forEach(([k, v]) => { if (v === undefined) delete p[k]; else p[k] = v; });
+    _lagreProsjektFelt(p);
+  }
+  function lagreStegModal() {
+    const p = prosjekter.find(x => x.id === _stegPid);
+    lukkModal('stegModal');
+    if (!p) return;
+    const ny = document.getElementById('stegNytt').value.trim() || null;
+    if (!_stegFerdig && ny === (p.nesteSteg || null)) return;
+    const før = _feltFør(p), iDag = _lokalDatoStr();
+    if (_stegFerdig) {
+      p.stegGjort = [...(Array.isArray(p.stegGjort) ? p.stegGjort : []), { tekst: p.nesteSteg, dato: iDag }].slice(-_STEG_MAKS);
+    }
+    p.nesteSteg = ny;
+    p.endret = iDag;
+    _lagreProsjektFelt(p);
+    if (_stegFerdig) visAngreToast('Steget er krysset av', () => _settFeltTilbake(p.id, før));
+  }
+  // «Fortsatt riktig» i gjennomgangen: neste steg gjelder fortsatt, så
+  // prosjektet regnes ikke som stille før det har gått 30 nye dager.
+  function bekreftNesteSteg(pid) {
+    const p = prosjekter.find(x => x.id === pid);
+    if (!p) return;
+    const før = _feltFør(p);
+    p.endret = _lokalDatoStr();
+    _lagreProsjektFelt(p);
+    visAngreToast('Merket som fortsatt riktig', () => _settFeltTilbake(p.id, før));
+  }
+  // Neste steg og de siste stegene du har gjort, på kortet under Status.
+  function _stegBlokk(p) {
+    const s = document.createElement('div');
+    s.className = 'steg-blokk';
+    if (p.nesteSteg) {
+      s.insertAdjacentHTML('beforeend', '<span class="status-etikett">Neste steg</span>');
+      const rad = document.createElement('div');
+      rad.className = 'steg-rad';
+      const hake = document.createElement('button');
+      hake.className = 'steg-hake';
+      hake.title = 'Ferdig med dette steget';
+      hake.setAttribute('aria-label', 'Kryss av: ' + p.nesteSteg);
+      hake.onclick = () => åpneStegModal(p.id, true);
+      const tekst = document.createElement('button');
+      tekst.className = 'status-steg';
+      tekst.textContent = p.nesteSteg;
+      tekst.title = 'Endre neste steg';
+      tekst.onclick = () => åpneStegModal(p.id, false);
+      rad.append(hake, tekst);
+      s.appendChild(rad);
+    } else {
+      const b = document.createElement('button');
+      b.className = 'status-mangler';
+      b.textContent = 'Legg til neste steg';
+      b.onclick = () => åpneStegModal(p.id, false);
+      s.appendChild(b);
+    }
+    const gjort = (Array.isArray(p.stegGjort) ? p.stegGjort : []).filter(x => x && x.tekst).slice(-3).reverse();
+    if (gjort.length) {
+      s.insertAdjacentHTML('beforeend', '<span class="status-etikett steg-gjort-etikett">Gjort</span>');
+      gjort.forEach(x => {
+        const r = document.createElement('div');
+        r.className = 'steg-gjort';
+        r.innerHTML = '<svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
+          + `<span class="steg-gjort-tekst">${escapeHtml(x.tekst)}</span>`
+          + (x.dato ? `<span class="steg-gjort-dato">${escapeHtml(_kortDato(x.dato).replace(/^\S+ /, ''))}</span>` : '');
+        s.appendChild(r);
+      });
+    }
+    return s;
+  }
+
+  // Oversikt viser Status eller Gjennomgang: tegn den som er framme på nytt.
+  function _renderOversikt() {
+    if (_aktivFane() !== 'kalender') return;
+    if (kalVisning === 'status') renderStatus();
+    else if (kalVisning === 'gjennomgang') renderGjennomgang();
+  }
+
+  // ── Gjennomgang (v6.11) ──────────────────────────────────────────────────
+  // Det som bør ryddes eller bestemmes, i alle aktive prosjekter. De samme
+  // reglene står i tools/vault-synk.mjs (oversikt.md, «Til gjennomgang»), så
+  // løytnanten ser det samme. Endres reglene, endre begge steder.
+  const _GAMMEL_UTEN_FRIST = 60;   // dager før en to-do uten frist tas med
+  function _gjennomgang() {
+    const iDagStr = _lokalDatoStr();
+    const grense = _datoOm(-_GAMMEL_UTEN_FRIST);
+    const g = { forfalt: [], purr: [], milepæler: [], gamle: [], utenSteg: [], stille: [], tomt: [], sluttPassert: [] };
+    prosjekter.filter(p => !p.arkivert).forEach(p => {
+      const d = p.id === aktivtProsjektId ? { todos, oppgaver, aktiviteter, kategorier } : _hentProsjektData(p.id);
+      const katF = id => (id && (d.kategorier || []).find(k => k.id === id)?.farge) || null;
+      const merk = x => ({ ...x, _prosjektId: p.id, _prosjektNavn: p.navn, _prosjektFarge: p.farge, _katFarge: katF(x.kategoriId) });
+      const T = (d.todos || []).filter(t => t && !t.fullfort);
+      const O = (d.oppgaver || []).filter(o => o && !o.fullfort);
+      T.forEach(t => {
+        if (_purres(t, iDagStr)) g.purr.push(merk(t));
+        else if (_venter(t)) return;
+        else if (t.frist && t.frist < iDagStr) g.forfalt.push(merk(t));
+        else if (!t.frist && !(t.planlagt && t.planlagt >= iDagStr) && t.opprettet && String(t.opprettet).slice(0, 10) <= grense) g.gamle.push(merk(t));
+      });
+      O.forEach(o => {
+        const del = (d.todos || []).filter(t => t && t.oppgaveId === o.id);
+        if (del.length && del.every(t => t.fullfort)) g.milepæler.push(merk(o));
+        else if (o.frist && o.frist < iDagStr) g.forfalt.push(merk(o));
+      });
+      const type = prosjektType(p);
+      if (_harNesteSteg(p) && !p.nesteSteg) g.utenSteg.push({ p });
+      else if (type === 'langsiktig') {
+        const sist = _sistRørt(p), dager = sist ? -_dagerFraIDag(sist) : 0;
+        if (dager >= _STILLE_DAGER) g.stille.push({ p, dager });
+      }
+      if (type === 'frist' && p.sluttdato && p.sluttdato < iDagStr) g.sluttPassert.push({ p });
+      else if (type !== 'langsiktig') {
+        const framover = T.some(t => t.frist && t.frist >= iDagStr) || O.some(o => o.frist && o.frist >= iDagStr)
+          || (d.aktiviteter || []).some(a => a && (a.datoTil || a.dato || '') >= iDagStr);
+        if (!framover) g.tomt.push({ p });
+      }
+    });
+    g.forfalt.sort((a, b) => a.frist.localeCompare(b.frist));
+    g.purr.sort((a, b) => a.purreDato.localeCompare(b.purreDato));
+    g.gamle.sort((a, b) => String(a.opprettet).localeCompare(String(b.opprettet)));
+    g.antall = Object.values(g).reduce((n, l) => n + l.length, 0);
+    return g;
+  }
+
+  function renderGjennomgang() {
+    const cont = document.getElementById('kalender-gjennomgang-view');
+    if (!cont) return;
+    cont.innerHTML = '';
+    const iDag = new Date(); iDag.setHours(0, 0, 0, 0);
+    const iDagStr = _lokalDatoStr(iDag);
+    const g = _gjennomgang();
+    const flere = prosjekter.filter(p => !p.arkivert).length > 1;
+
+    const hode = document.createElement('div');
+    hode.className = 'status-hode';
+    hode.innerHTML = `<h2 class="status-tittel">Gjennomgang</h2><span class="status-telling">${_to(g.antall)} ${g.antall === 1 ? 'punkt' : 'punkter'}</span>`;
+    cont.appendChild(hode);
+    cont.insertAdjacentHTML('beforeend', '<p class="status-om">Det som bør ryddes eller bestemmes, i alle prosjektene. Lista blir kortere etter hvert som du tar punktene.</p>');
+    if (!g.antall) {
+      cont.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingenting å rydde. Alt har frist, neste steg eller noe planlagt.</div>');
+      return;
+    }
+
+    const gåTil = (pid, fane) => {
+      if (_alleModus) settAlleModus(false);
+      if (pid !== aktivtProsjektId) byttProsjekt(pid);
+      byttFane(fane);
+    };
+    const prosjektRad = (p, under, knapper) => {
+      const row = document.createElement('div');
+      row.className = 'todo-kort gj-rad';
+      const prikk = document.createElement('span');
+      prikk.className = 'status-prikk';
+      prikk.style.setProperty('--kat', _farge(p.farge, 'var(--blekk)'));
+      const tekst = document.createElement('div');
+      tekst.className = 'gj-tekst';
+      const navn = document.createElement('div');
+      navn.className = 'start-tekst';
+      navn.textContent = p.navn;
+      const u = document.createElement('div');
+      u.className = 'gj-under';
+      u.textContent = under;
+      tekst.append(navn, u);
+      const kn = document.createElement('div');
+      kn.className = 'gj-knapper';
+      knapper.filter(Boolean).forEach(([etikett, fn]) => {
+        const b = document.createElement('button');
+        b.className = 'gj-knapp';
+        b.textContent = etikett;
+        b.onclick = e => { e.stopPropagation(); fn(); };
+        kn.appendChild(b);
+      });
+      row.append(prikk, tekst, kn);
+      return row;
+    };
+    const liste = document.createElement('div');
+    liste.className = 'gj-liste';
+    const gruppe = (navn, elementer, farge, lagRad, ekstra) => {
+      if (!elementer.length) return;
+      const et = _gruppeEtikett(navn, elementer.length, elementer.length === 1 ? 'punkt' : 'punkter', farge);
+      if (ekstra) et.appendChild(ekstra);
+      liste.appendChild(et);
+      elementer.forEach(x => liste.appendChild(lagRad(x)));
+    };
+    const elementRad = x => _lagStartRad(x, iDag, iDagStr, flere);
+    const typeNavn = p => PROSJEKTTYPER.find(t => t.id === prosjektType(p)).navn;
+
+    gruppe('Forfalt', g.forfalt, 'var(--fare)', elementRad, _skyvAlleKnapp(g.forfalt));
+    gruppe('Purr', g.purr, null, elementRad);
+    gruppe('Milepæler der alt er gjort', g.milepæler, null, elementRad);
+    gruppe('Uten frist i over to måneder', g.gamle, null, elementRad);
+    gruppe('Uten neste steg', g.utenSteg, null, x => prosjektRad(x.p, typeNavn(x.p),
+      [['Skriv neste steg', () => åpneStegModal(x.p.id, false)]]));
+    gruppe('Ligger stille', g.stille, 'var(--varsel)', x => prosjektRad(x.p,
+      `Ikke rørt ${_tidSiden(x.dager)}. Neste steg: ${x.p.nesteSteg}`,
+      [['Kryss av', () => åpneStegModal(x.p.id, true)], ['Fortsatt riktig', () => bekreftNesteSteg(x.p.id)]]));
+    gruppe('Ingenting planlagt framover', g.tomt, null, x => prosjektRad(x.p,
+      'Ingen frister, milepæler eller leveranser fra i dag og framover',
+      [['Åpne milepælene', () => gåTil(x.p.id, 'oppgaver')]]));
+    gruppe('Sluttdatoen er passert', g.sluttPassert, 'var(--fare)', x => prosjektRad(x.p,
+      'Slutt ' + _langDato(x.p.sluttdato),
+      [['Endre', () => åpneProsjektModal(x.p.id)]]));
+    cont.appendChild(liste);
+  }
+
   function renderSidepanel() {
     const sp = document.getElementById('sidepanel');
     if (!sp || getComputedStyle(sp).display === 'none') return;
     const fane = _aktivFane();
     const tall = _rammeTall();
     const pil = '<svg class="sp-pil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg>';
+    const gj = _gjennomgang().antall;
     const lenker = [['start', 'Start', null], ['plan', 'Dagens plan', tall.plan], ['todo', 'To do', tall.todo], ['oppgaver', 'Milepæler', tall.mp],
-                    ['liste', 'Leveranser', tall.lev], ['kalender', 'Oversikt', null]];
+                    ['liste', 'Leveranser', tall.lev], ['kalender', 'Oversikt', null], ['gjennomgang', 'Gjennomgang', gj || null]];
+    // Gjennomgangen er en visning under Oversikt, men har egen lenke.
+    const aktivLenke = fane === 'kalender' && kalVisning === 'gjennomgang' ? 'gjennomgang' : fane;
     let html = '<div class="sp-gruppe">Ditt rom</div>';
     lenker.forEach(([id, navn, n]) => {
-      html += `<button class="sp-lenke${id === fane ? ' aktiv' : ''}" data-fane="${id}"><span>${navn}</span>`
+      html += `<button class="sp-lenke${id === aktivLenke ? ' aktiv' : ''}" data-fane="${id}"><span>${navn}</span>`
             + (n == null ? (id === 'start' ? pil : '') : `<span class="sp-tall">${_to(n)}</span>`) + '</button>';
     });
     html += '<div class="sp-skille"></div><div class="sp-gruppe">Dine prosjekter</div>';
@@ -3912,7 +4321,7 @@
           const stille = siden != null && siden >= _STILLE_DAGER;
           const tittel = sist ? 'Sist rørt ' + _tidSiden(siden) : '';
           neste = p.nesteSteg
-            ? `<span class="sp-neste${stille ? ' stille' : ''}" title="${escapeHtml(tittel)}">Neste: ${escapeHtml(p.nesteSteg)}</span>`
+            ? `<span class="sp-neste${stille ? ' stille' : ''}" title="${escapeHtml(tittel)}"><span class="sp-steg-hake" data-steg="${escapeHtml(p.id)}" role="button" aria-label="Kryss av neste steg" title="Ferdig med neste steg"></span>Neste: ${escapeHtml(p.nesteSteg)}</span>`
             : (stille ? `<span class="sp-neste stille">Stille i ${escapeHtml(_tidSiden(siden).replace(/^for | siden$/g, ''))}</span>` : '');
         }
         html += `<button class="sp-lenke sp-prosjekt${valgt ? ' aktiv' : ''}" data-prosjekt="${escapeHtml(p.id)}">`
@@ -3925,9 +4334,13 @@
     html += '<button class="sp-lenke sp-prosjekt sp-ny" data-nytt="1"><span class="sp-prikk" style="background:transparent;"></span><span>+ Nytt prosjekt</span></button>';
     sp.innerHTML = html;
     sp.onclick = e => {
+      const h = e.target.closest('[data-steg]');
+      if (h) { e.stopPropagation(); åpneStegModal(h.dataset.steg, true); return; }
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.fane) byttFane(b.dataset.fane);
+      if (b.dataset.fane === 'gjennomgang') { byttKalVisning('gjennomgang'); byttFane('kalender'); }
+      else if (b.dataset.fane === 'kalender' && kalVisning === 'gjennomgang') { byttKalVisning('status'); byttFane('kalender'); }
+      else if (b.dataset.fane) byttFane(b.dataset.fane);
       else if (b.dataset.nytt) visNyttProsjektDialog();
       else if (b.dataset.prosjekt === 'alle') settAlleModus(true);
       else if (b.dataset.prosjekt) {
@@ -3957,9 +4370,9 @@
     { id: 'kontor', navn: 'Kontor',   om: 'Nøytralt og luftig, myke kanter', farger: ['#ffffff', '#18181b', '#5b5bd6', '#fde68a'] },
     { id: 'natt',   navn: 'Natt',     om: 'Mørkt, til kveldsbruk',           farger: ['#141518', '#ebe6dd', '#ff7b5c', '#6e6224'] },
   ];
-  function _aktivtTema() { try { return localStorage.getItem('tema') || ''; } catch (e) { return ''; } }
+  function _aktivtTema() { try { return _lsLes('tema') || ''; } catch (e) { return ''; } }
   function velgTema(id) {
-    try { if (id) localStorage.setItem('tema', id); else localStorage.removeItem('tema'); } catch (e) {}
+    try { if (id) _lsSett('tema', id); else _lsFjern('tema'); } catch (e) {}
     if (id) document.documentElement.dataset.tema = id;
     else delete document.documentElement.dataset.tema;
     if (id === 'kontor' && !document.getElementById('temaFont')) {
@@ -4038,22 +4451,22 @@
     if (aktiv === 'panel-plan')     renderPlanside();
     if (aktiv === 'panel-liste')    renderListe();
     if (aktiv === 'panel-kalender' && kalVisning === 'maaned' && valgtDato) renderValgtDag(valgtDato);
-    if (aktiv === 'panel-kalender' && kalVisning === 'status') renderStatus();
+    if (aktiv === 'panel-kalender') _renderOversikt();
     renderRamme();
   }
 
   function hent() {
-    const a = localStorage.getItem(_pk('a'));
-    const o = localStorage.getItem(_pk('o'));
-    const t = localStorage.getItem(_pk('t'));
-    const k = localStorage.getItem(_pk('k'));
+    const a = _lsLes(_pk('a'));
+    const o = _lsLes(_pk('o'));
+    const t = _lsLes(_pk('t'));
+    const k = _lsLes(_pk('k'));
     aktiviteter = a ? _parseSafe(a, []) : [];
     oppgaver    = o ? _parseSafe(o, []) : [];
     todos       = t ? _parseSafe(t, []) : [];
     kategorier  = k ? _parseSafe(k, []) : [];
     genererKategoriCSS();
     // Last tidslinje-grenser for dette prosjektet
-    const tl = _parseSafe(localStorage.getItem(_pk('tl')) || '{}', {});
+    const tl = _parseSafe(_lsLes(_pk('tl')) || '{}', {});
     tidslinjeStartGrense = tl.start || null;
     tidslinjeSluttGrense = tl.slutt || null;
     aktivitetFilterState = lastFilterState(_pk('fa'));
@@ -4092,14 +4505,14 @@
      Dedup per dag via lp_varsel_vist så samme element ikke varsles to ganger.
   ────────────────────────────── */
   let _varselTimers = [];
-  function _varselTid() { return localStorage.getItem('lp_varselTid') || '09:00'; }
+  function _varselTid() { return _lsLes('lp_varselTid') || '09:00'; }
   function settVarselTid(val) {
-    localStorage.setItem('lp_varselTid', val || '09:00');
+    _lsSett('lp_varselTid', val || '09:00');
     _planleggVarsler();
   }
 
   function _varselVistHent() {
-    const v = _parseSafe(localStorage.getItem('lp_varsel_vist'), null);
+    const v = _parseSafe(_lsLes('lp_varsel_vist'), null);
     const iDagStr = _lokalDatoStr();
     if (!v || v.dato !== iDagStr) return { dato: iDagStr, ider: [] };
     return v;
@@ -4107,7 +4520,7 @@
   function _varselMarkerVist(id) {
     const v = _varselVistHent();
     if (!v.ider.includes(id)) v.ider.push(id);
-    localStorage.setItem('lp_varsel_vist', JSON.stringify(v));
+    _lsSett('lp_varsel_vist', JSON.stringify(v));
   }
 
   function _visVarsel(tittel, kropp, tag) {
@@ -4124,13 +4537,13 @@
   function _samleDagensVarsler() {
     const iDagStr = _lokalDatoStr();
     const [dh, dm] = _varselTid().split(':').map(Number);
-    const snoozet = _parseSafe(localStorage.getItem('lp_varsel_snooze'), {}) || {};
+    const snoozet = _parseSafe(_lsLes('lp_varsel_snooze'), {}) || {};
     const naa = Date.now();
     const ut = [];
     _startProsjektIds().forEach(pid => {
-      const o = _parseSafe(localStorage.getItem('lp_' + pid + '_o'), []) || [];
-      const t = _parseSafe(localStorage.getItem('lp_' + pid + '_t'), []) || [];
-      const a = _parseSafe(localStorage.getItem('lp_' + pid + '_a'), []) || [];
+      const o = _parseSafe(_lsLes('lp_' + pid + '_o'), []) || [];
+      const t = _parseSafe(_lsLes('lp_' + pid + '_t'), []) || [];
+      const a = _parseSafe(_lsLes('lp_' + pid + '_a'), []) || [];
       o.forEach(x => { if (x && !x.fullfort && x.frist === iDagStr) ut.push({ id: x.id, h: dh, m: dm, tittel: 'Forfaller i dag', kropp: x.beskrivelse || '' }); });
       t.forEach(x => { if (x && !x.fullfort && x.frist === iDagStr) ut.push({ id: x.id, h: dh, m: dm, tittel: 'Forfaller i dag', kropp: x.tittel || '' }); });
       a.forEach(x => { if (x && x.dato === iDagStr && x.tid) { const [ah, am] = x.tid.split(':').map(Number); ut.push({ id: x.id, h: ah, m: am, tittel: x.tittel || 'Leveranse', kropp: 'kl. ' + x.tid }); } });
@@ -4165,13 +4578,13 @@
   // og maks én gang per dag (lp_oppsummering_sist). Kan slås av (lp_oppsummering='0').
   function _visMorgenoppsummering() {
     if (!('Notification' in window) || Notification.permission !== 'granted') return;
-    if (localStorage.getItem('lp_oppsummering') === '0') return;
+    if (_lsLes('lp_oppsummering') === '0') return;
     const iDagStr = _lokalDatoStr();
-    if (localStorage.getItem('lp_oppsummering_sist') === iDagStr) return;
+    if (_lsLes('lp_oppsummering_sist') === iDagStr) return;
     let idag = 0, forfalt = 0;
     _startProsjektIds().forEach(pid => {
-      const o = _parseSafe(localStorage.getItem('lp_' + pid + '_o'), []) || [];
-      const t = _parseSafe(localStorage.getItem('lp_' + pid + '_t'), []) || [];
+      const o = _parseSafe(_lsLes('lp_' + pid + '_o'), []) || [];
+      const t = _parseSafe(_lsLes('lp_' + pid + '_t'), []) || [];
       [...o, ...t].forEach(x => {
         if (!x || x.fullfort || !x.frist) return;
         if (x.frist === iDagStr) idag++;
@@ -4183,10 +4596,10 @@
     if (idag) deler.push(idag + (idag === 1 ? ' frist' : ' frister') + ' i dag');
     if (forfalt) deler.push(forfalt + ' forfalt');
     if (_visVarsel('Dagens oversikt', deler.join(' · '), 'oppsummering'))
-      localStorage.setItem('lp_oppsummering_sist', iDagStr);
+      _lsSett('lp_oppsummering_sist', iDagStr);
   }
   function settOppsummering(på) {
-    localStorage.setItem('lp_oppsummering', på ? '1' : '0');
+    _lsSett('lp_oppsummering', på ? '1' : '0');
   }
 
   // Fangstprosjekt: hvor elementer fra Siri-innboksen havner. Lagres som pid,
@@ -4194,7 +4607,7 @@
   // navnetreff («UiA») og til slutt aktivt prosjekt, slik at en ny enhet lander
   // riktig før noe er valgt.
   function _fangstProsjektId() {
-    const valgt = localStorage.getItem('lp_fangstProsjekt');
+    const valgt = _lsLes('lp_fangstProsjekt');
     if (valgt && prosjekter.find(p => p.id === valgt)) return valgt;
     const navnTreff = prosjekter.find(p => !p.arkivert && /uia/i.test(p.navn || ''));
     if (navnTreff) return navnTreff.id;
@@ -4203,8 +4616,8 @@
   window._fangstProsjektId = _fangstProsjektId;
 
   function settFangstProsjekt(pid) {
-    if (pid) localStorage.setItem('lp_fangstProsjekt', pid);
-    else localStorage.removeItem('lp_fangstProsjekt');
+    if (pid) _lsSett('lp_fangstProsjekt', pid);
+    else _lsFjern('lp_fangstProsjekt');
     if (window._currentUid && window._lagreTilSky) window._lagreTilSky(window._currentUid);
   }
 
@@ -4265,17 +4678,17 @@
   // `ms` millisekunder. Fjerner også fra dagens vist-set så den kan varsle på
   // nytt når snoozen løper ut. Angre-toast lar deg ombestemme deg.
   function _snoozVarsel(id, ms) {
-    const s = _parseSafe(localStorage.getItem('lp_varsel_snooze'), {}) || {};
+    const s = _parseSafe(_lsLes('lp_varsel_snooze'), {}) || {};
     s[id] = Date.now() + ms;
-    localStorage.setItem('lp_varsel_snooze', JSON.stringify(s));
+    _lsSett('lp_varsel_snooze', JSON.stringify(s));
     const v = _varselVistHent();
     v.ider = v.ider.filter(x => x !== id);
-    localStorage.setItem('lp_varsel_vist', JSON.stringify(v));
+    _lsSett('lp_varsel_vist', JSON.stringify(v));
     _planleggVarsler();
     visAngreToast('Påminnelse utsatt', () => {
-      const s2 = _parseSafe(localStorage.getItem('lp_varsel_snooze'), {}) || {};
+      const s2 = _parseSafe(_lsLes('lp_varsel_snooze'), {}) || {};
       delete s2[id];
-      localStorage.setItem('lp_varsel_snooze', JSON.stringify(s2));
+      _lsSett('lp_varsel_snooze', JSON.stringify(s2));
       _planleggVarsler();
     });
   }
@@ -4309,6 +4722,7 @@
     if (id === 'todo')     renderTodos();
     if (id === 'kalender') {
       if (kalVisning === 'status')         renderStatus();
+      else if (kalVisning === 'gjennomgang') renderGjennomgang();
       else if (kalVisning === 'tidslinje') renderTidslinje();
       else if (kalVisning === 'uke')       renderUke();
       else                                 renderKalender();
@@ -4318,7 +4732,7 @@
     renderRamme();
   }
 
-  let kalVisning = 'status'; // 'status' | 'tidslinje' | 'maaned' | 'uke' (status fra v6.7)
+  let kalVisning = 'status'; // 'status' | 'gjennomgang' | 'tidslinje' | 'maaned' | 'uke' (status fra v6.7, gjennomgang fra v6.11)
   let ukeOffset  = 0; // uker relativt til i dag
   let tidslinjeMnd = null; // null = ikke initialisert; settes til korteste zoom på første render
   let _tidslinjeZoomInit = false;   // true etter at tidslinjeMnd er satt til prosjektets korteste zoom
@@ -4329,7 +4743,7 @@
   let tidslinjeSluttGrense = null; // null = auto: i dag + 2 år
   let _tidslinjeReady = false;       // true etter første synlige render (vet scroll-posisjon)
   let _tidslinjeScrollTarget = null; // sett ved zoom-endring: px-pos å gjenopprette
-  let _metaTidslinjeAktiv = localStorage.getItem('lp_alleModus') === '1';  // Alle-modus lagret ⇒ start i meta   // true når meta-tidslinje (alle prosjekter) er synlig
+  let _metaTidslinjeAktiv = _lsLes('lp_alleModus') === '1';  // Alle-modus lagret ⇒ start i meta   // true når meta-tidslinje (alle prosjekter) er synlig
 
   function _tlDefault() {
     const n = new Date(); n.setHours(0,0,0,0);
@@ -4342,20 +4756,25 @@
   function byttKalVisning(visning) {
     kalVisning = visning;
     document.getElementById('kalender-status-view').style.display    = visning === 'status'    ? '' : 'none';
+    document.getElementById('kalender-gjennomgang-view').style.display = visning === 'gjennomgang' ? '' : 'none';
     document.getElementById('kalender-maaned-view').style.display    = visning === 'maaned'    ? '' : 'none';
     document.getElementById('kalender-uke-view').style.display       = visning === 'uke'       ? '' : 'none';
     document.getElementById('kalender-tidslinje-view').style.display = visning === 'tidslinje' ? '' : 'none';
-    // Status har ingen måned å bla i.
-    document.getElementById('kalenderNav').style.display             = visning === 'status'    ? 'none' : '';
-    if (visning === 'status') document.getElementById('valgtDagPanel').classList.remove('vis');
+    // Status og Gjennomgang har ingen måned å bla i.
+    const utenMåned = visning === 'status' || visning === 'gjennomgang';
+    document.getElementById('kalenderNav').style.display             = utenMåned ? 'none' : '';
+    if (utenMåned) document.getElementById('valgtDagPanel').classList.remove('vis');
     document.getElementById('toggleStatus').classList.toggle('aktiv',    visning === 'status');
+    document.getElementById('toggleGjennomgang').classList.toggle('aktiv', visning === 'gjennomgang');
     document.getElementById('toggleMaaned').classList.toggle('aktiv',    visning === 'maaned');
     document.getElementById('toggleUke').classList.toggle('aktiv',       visning === 'uke');
     document.getElementById('toggleTidslinje').classList.toggle('aktiv', visning === 'tidslinje');
     if (visning === 'status')       renderStatus();
+    else if (visning === 'gjennomgang') renderGjennomgang();
     else if (visning === 'maaned')  renderKalender();
     else if (visning === 'uke')     renderUke();
     else                            renderTidslinje();
+    renderRamme();
   }
 
   // ── Status (v6.7): det som nærmer seg, og hvor hvert prosjekt står ─────────
@@ -4539,18 +4958,11 @@
           k.appendChild(stolpe);
           k.appendChild(linje(`${nådd} av ${mp.length} milepæler nådd`));
         }
+        k.appendChild(_stegBlokk(p));
       }
 
       if (type === 'langsiktig') {
-        if (p.nesteSteg) {
-          const s = document.createElement('div');
-          s.innerHTML = '<span class="status-etikett">Neste steg</span>';
-          const tekst = document.createElement('div');
-          tekst.className = 'status-steg';
-          tekst.textContent = p.nesteSteg;
-          s.appendChild(tekst);
-          k.appendChild(s);
-        } else k.appendChild(mangler('Legg til neste steg', p));
+        k.appendChild(_stegBlokk(p));
         const sist = _sistRørt(p);
         if (sist) {
           const siden = -_dagerFraIDag(sist);
@@ -5026,7 +5438,7 @@
       const erAktivt = p.id === aktivtProsjektId;
       const data = erAktivt ? { aktiviteter, kategorier } : _hentProsjektData(p.id);
       const tl = erAktivt ? { start: tidslinjeStartGrense, slutt: tidslinjeSluttGrense }
-                          : (JSON.parse(localStorage.getItem('lp_' + p.id + '_tl') || '{}'));
+                          : (JSON.parse(_lsLes('lp_' + p.id + '_tl') || '{}'));
       // Legg til prosjekt-kategorier med prosjektnavn-prefix
       data.kategorier.forEach(k => {
         samlet.kategorier.push({
@@ -5862,7 +6274,7 @@
   // veggklokketid der du er, så de vises som de står, uten omregning.
   const DAGSPLAN_NOKKEL = 'dagsplaner_cache';   // ikke lp_: skal ikke med i sikkerhetskopiene
   let _imorgenÅpen = false, _tpTegnetDato = null;
-  function _dagsplaner() { return _parseSafe(localStorage.getItem(DAGSPLAN_NOKKEL), null) || {}; }
+  function _dagsplaner() { return _parseSafe(_lsLes(DAGSPLAN_NOKKEL), null) || {}; }
   // Nøklene sorteres og kryssene likeså, så et ekko av egen avkrysning fra
   // skyen (samme innhold, annen rekkefølge) ikke tegner Start på nytt.
   const _kanon = v => Array.isArray(v) ? v.map(_kanon)
@@ -5870,8 +6282,8 @@
   function _lagreDagsplaner(planer) {
     Object.values(planer).forEach(p => { if (p && Array.isArray(p.gjort)) p.gjort.sort(); });
     const ny = JSON.stringify(_kanon(planer));
-    if (ny === localStorage.getItem(DAGSPLAN_NOKKEL)) return false;
-    localStorage.setItem(DAGSPLAN_NOKKEL, ny);
+    if (ny === _lsLes(DAGSPLAN_NOKKEL)) return false;
+    _lsSett(DAGSPLAN_NOKKEL, ny);
     return true;
   }
   window._settDagsplaner = function(planer) {
@@ -6405,13 +6817,13 @@
     } else {
       const pk = s => 'lp_' + prosjektId + '_' + s;
       const nøkkel = erTodo ? pk('t') : pk('o');
-      const liste = _parseSafe(localStorage.getItem(nøkkel), []) || [];
+      const liste = _parseSafe(_lsLes(nøkkel), []) || [];
       const item = liste.find(x => x.id === itemId);
       if (!item) return;
       item.fullfort = !item.fullfort;
       item.fullfortDato = item.fullfort ? idag : null;
-      localStorage.setItem(nøkkel, JSON.stringify(liste));
-      localStorage.setItem(pk('dirty'), Date.now().toString());
+      _lsSett(nøkkel, JSON.stringify(liste));
+      _lsSett(pk('dirty'), Date.now().toString());
       // Lagringen fletter mot grunnlaget, så bare denne avhukingen sendes, selv
       // om den lokale kopien av prosjektet er gammel. prosjektId sendes
       // eksplisitt, ellers synkes det aktive prosjektet i stedet.
@@ -7059,7 +7471,7 @@
   function _loggFullfort(item, type) {
     try {
       const key = _pk('flog');
-      const logg = _parseSafe(localStorage.getItem(key), []) || [];
+      const logg = _parseSafe(_lsLes(key), []) || [];
       logg.push({
         eid: uid(),
         dato: _lokalDatoStr(),
@@ -7068,7 +7480,7 @@
         tittel: item.tittel || item.beskrivelse || '',
       });
       if (logg.length > 1000) logg.splice(0, logg.length - 1000);
-      localStorage.setItem(key, JSON.stringify(logg));
+      _lsSett(key, JSON.stringify(logg));
     } catch (e) { /* logg er best-effort, aldri kritisk */ }
   }
 
@@ -7093,11 +7505,11 @@
   function _migrerFlogEid(pid) {
     try {
       const key = 'lp_' + pid + '_flog';
-      const logg = _parseSafe(localStorage.getItem(key), null);
+      const logg = _parseSafe(_lsLes(key), null);
       if (!Array.isArray(logg) || !logg.length) return;
       let endret = false;
       logg.forEach(e => { if (e && !e.eid) { e.eid = uid(); endret = true; } });
-      if (endret) localStorage.setItem(key, JSON.stringify(logg));
+      if (endret) _lsSett(key, JSON.stringify(logg));
     } catch (e) { /* best-effort */ }
   }
 
@@ -7758,11 +8170,11 @@
     const diCb = document.getElementById('visDagerIgjenToggle');
     if (diCb) diCb.checked = _visDagerIgjen;
     const rdSel = document.getElementById('ryddDagerSelect');
-    if (rdSel) rdSel.value = localStorage.getItem('lp_ryddDager') || '3';
+    if (rdSel) rdSel.value = _lsLes('lp_ryddDager') || '3';
     const vtInp = document.getElementById('varselTidInput');
     if (vtInp) vtInp.value = _varselTid();
     const osToggle = document.getElementById('oppsummeringToggle');
-    if (osToggle) osToggle.checked = localStorage.getItem('lp_oppsummering') !== '0';
+    if (osToggle) osToggle.checked = _lsLes('lp_oppsummering') !== '0';
     // Fyll prosjekt-felter
     const p = hentAktivtProsjekt();
     document.getElementById('innstProsjektNavn').value = p.navn;
@@ -7787,7 +8199,7 @@
   function oppdaterTidslinjeGrensedatoer() {
     tidslinjeStartGrense = document.getElementById('tidslinjeStartInput').value || null;
     tidslinjeSluttGrense = document.getElementById('tidslinjeSluttInput').value || null;
-    localStorage.setItem(_pk('tl'), JSON.stringify({ start: tidslinjeStartGrense, slutt: tidslinjeSluttGrense }));
+    _lsSett(_pk('tl'), JSON.stringify({ start: tidslinjeStartGrense, slutt: tidslinjeSluttGrense }));
     oppdaterDagerIgjen();
     if (kalVisning === 'tidslinje') {
       _tidslinjeReady = false;    // scroll til i dag igjen
@@ -8001,13 +8413,13 @@
       [['t', 'todo'], ['o', 'oppgave']].forEach(([kode, type]) => {
         const mine = rs.filter(r => r.type === type);
         if (!mine.length) return;
-        const liste = _parseSafe(localStorage.getItem(pk(kode)), []) || [];
+        const liste = _parseSafe(_lsLes(pk(kode)), []) || [];
         let her = false;
         mine.forEach(r => { const item = liste.find(x => x.id === r.id); if (item) { fn(item, r); antall++; her = true; } });
-        if (her) { localStorage.setItem(pk(kode), JSON.stringify(liste)); endret = true; }
+        if (her) { _lsSett(pk(kode), JSON.stringify(liste)); endret = true; }
       });
       if (endret) {
-        localStorage.setItem(pk('dirty'), Date.now().toString());
+        _lsSett(pk('dirty'), Date.now().toString());
         if (window._currentUid && window._lagreTilSky) window._lagreTilSky(window._currentUid, pid);
       }
     });
@@ -8293,8 +8705,8 @@
   const PAPIRKURV_DAGER = 30, PAPIRKURV_MAKS = 200;
   const _papirkurvNavn = { todo: 'To do', oppgave: 'Milepæl', aktivitet: 'Leveranse' };
 
-  function _papirkurvHent() { return _parseSafe(localStorage.getItem(_pk('trash')), []) || []; }
-  function _papirkurvLagre(liste) { localStorage.setItem(_pk('trash'), JSON.stringify(liste)); }
+  function _papirkurvHent() { return _parseSafe(_lsLes(_pk('trash')), []) || []; }
+  function _papirkurvLagre(liste) { _lsSett(_pk('trash'), JSON.stringify(liste)); }
 
   // Fjern oppføringer eldre enn PAPIRKURV_DAGER. Muterer lista, lagrer ikke.
   function _papirkurvRydd(liste) {
@@ -9523,6 +9935,7 @@
     if (aktiv === 'panel-todo')     renderTodos();
     if (aktiv === 'panel-kalender') {
       if (kalVisning === 'status') renderStatus();
+      else if (kalVisning === 'gjennomgang') renderGjennomgang();
       else if (kalVisning === 'uke') renderUke();
       else if (kalVisning === 'tidslinje') renderTidslinje();
       else { renderKalender(); if (valgtDato) renderValgtDag(valgtDato); }
@@ -9642,11 +10055,11 @@
       const pk = s => 'lp_' + p.id + '_' + s;
       return {
         id: p.id, navn: p.navn, farge: p.farge, opprettet: p.opprettet,
-        aktiviteter: JSON.parse(localStorage.getItem(pk('a')) || '[]'),
-        oppgaver:    JSON.parse(localStorage.getItem(pk('o')) || '[]'),
-        todos:       JSON.parse(localStorage.getItem(pk('t')) || '[]'),
-        kategorier:  JSON.parse(localStorage.getItem(pk('k')) || '[]'),
-        tidslinjeGrenser: JSON.parse(localStorage.getItem(pk('tl')) || '{}')
+        aktiviteter: JSON.parse(_lsLes(pk('a')) || '[]'),
+        oppgaver:    JSON.parse(_lsLes(pk('o')) || '[]'),
+        todos:       JSON.parse(_lsLes(pk('t')) || '[]'),
+        kategorier:  JSON.parse(_lsLes(pk('k')) || '[]'),
+        tidslinjeGrenser: JSON.parse(_lsLes(pk('tl')) || '{}')
       };
     });
     const payload = {
@@ -9714,18 +10127,18 @@
           // Importer alle prosjekter
           data.prosjekter.forEach(p => {
             const pk = s => 'lp_' + p.id + '_' + s;
-            localStorage.setItem(pk('a'), JSON.stringify(p.aktiviteter || []));
-            localStorage.setItem(pk('o'), JSON.stringify(p.oppgaver || []));
-            localStorage.setItem(pk('t'), JSON.stringify(p.todos || []));
-            localStorage.setItem(pk('k'), JSON.stringify(p.kategorier || []));
-            if (p.tidslinjeGrenser) localStorage.setItem(pk('tl'), JSON.stringify(p.tidslinjeGrenser));
+            _lsSett(pk('a'), JSON.stringify(p.aktiviteter || []));
+            _lsSett(pk('o'), JSON.stringify(p.oppgaver || []));
+            _lsSett(pk('t'), JSON.stringify(p.todos || []));
+            _lsSett(pk('k'), JSON.stringify(p.kategorier || []));
+            if (p.tidslinjeGrenser) _lsSett(pk('tl'), JSON.stringify(p.tidslinjeGrenser));
           });
           prosjekter = data.prosjekter.map(p => ({ id: p.id, navn: p.navn, farge: p.farge, opprettet: p.opprettet }));
-          localStorage.setItem('lp_prosjekter', JSON.stringify(prosjekter));
+          _lsSett('lp_prosjekter', JSON.stringify(prosjekter));
           // Bytt til aktivt prosjekt fra eksporten
           const målId = data.aktivtProsjekt || prosjekter[0].id;
           aktivtProsjektId = målId;
-          localStorage.setItem('lp_aktivt_prosjekt', målId);
+          _lsSett('lp_aktivt_prosjekt', målId);
           hent();
           const p = prosjekter.find(p => p.id === målId);
           if (p) settProsjektFarger(p.farge);
@@ -10247,11 +10660,11 @@
   function _hentProsjektData(prosjektId) {
     const pk = s => 'lp_' + prosjektId + '_' + s;
     return {
-      aktiviteter: JSON.parse(localStorage.getItem(pk('a')) || '[]'),
-      oppgaver:    JSON.parse(localStorage.getItem(pk('o')) || '[]'),
-      todos:       JSON.parse(localStorage.getItem(pk('t')) || '[]'),
-      kategorier:  JSON.parse(localStorage.getItem(pk('k')) || '[]'),
-      tidslinjeGrenser: JSON.parse(localStorage.getItem(pk('tl')) || '{}')
+      aktiviteter: JSON.parse(_lsLes(pk('a')) || '[]'),
+      oppgaver:    JSON.parse(_lsLes(pk('o')) || '[]'),
+      todos:       JSON.parse(_lsLes(pk('t')) || '[]'),
+      kategorier:  JSON.parse(_lsLes(pk('k')) || '[]'),
+      tidslinjeGrenser: JSON.parse(_lsLes(pk('tl')) || '{}')
     };
   }
 
@@ -10323,9 +10736,9 @@
     sider = Math.max(1, Math.min(4, sider || 1));
     const data = pids.map(pid => ({
       p: prosjekter.find(x => x.id === pid) || { navn: '?', farge: '#9490d4' },
-      akt: _parseSafe(localStorage.getItem('lp_' + pid + '_a'), []) || [],
-      opp: _parseSafe(localStorage.getItem('lp_' + pid + '_o'), []) || [],
-      kat: _parseSafe(localStorage.getItem('lp_' + pid + '_k'), []) || [],
+      akt: _parseSafe(_lsLes('lp_' + pid + '_a'), []) || [],
+      opp: _parseSafe(_lsLes('lp_' + pid + '_o'), []) || [],
+      kat: _parseSafe(_lsLes('lp_' + pid + '_k'), []) || [],
     }));
     let minD = fra, maxD = til;
     if (!minD || !maxD) {
@@ -10737,7 +11150,7 @@
     // Oppbevaring av fullførte i listen er nå en innstilling (lp_ryddDager):
     // 'aldri' = behold alt, ellers antall dager. Fullført-loggen (flog) bevarer
     // historikk uansett; dette styrer bare hvor lenge de vises i selve listen.
-    const ryddDager = localStorage.getItem('lp_ryddDager') || '3';
+    const ryddDager = _lsLes('lp_ryddDager') || '3';
     if (ryddDager === 'aldri') { if (endret) lagre(true); return; }
     const dager = parseInt(ryddDager, 10) || 3;
     const grense = new Date(iDag); grense.setDate(iDag.getDate() - dager);
@@ -10909,7 +11322,7 @@
     if (p.id === aktivtProsjektId) oppdaterProsjektTittel();
     if (window._currentUid && window._lagreTilSky) window._lagreTilSky(window._currentUid, p.id);
     renderRamme();
-    if (_aktivFane() === 'kalender' && kalVisning === 'status') renderStatus();
+    _renderOversikt();
   }
 
   function oppdaterProsjektNavn(navn) {
@@ -10973,7 +11386,7 @@
     }
     prosjekter = prosjekter.filter(p => p.id !== prosjektId);
     lagreProsjekter();
-    ['a','o','t','k','tl','fa','fo','base','dirty'].forEach(s => localStorage.removeItem('lp_' + prosjektId + '_' + s));
+    ['a','o','t','k','tl','fa','fo','base','dirty'].forEach(s => _lsFjern('lp_' + prosjektId + '_' + s));
     if (window._currentUid && window._slettProsjektFraSky) window._slettProsjektFraSky(window._currentUid, prosjektId);
     renderInnstProsjektListe();
     åpneKategoriModal();
@@ -11011,7 +11424,7 @@
       // Synk-grunnlaget (_base) og dirty-markørene beskriver forholdet til skyen
       // NÅ, ikke innholdet; de skal ikke rulles tilbake ved gjenoppretting.
       if (k && k.startsWith('lp_') && !k.startsWith('lp_backup') && !k.endsWith('_base') && !k.endsWith('_dirty'))
-        state[k] = localStorage.getItem(k);
+        state[k] = _lsLes(k);
     }
     return state;
   }
@@ -11052,7 +11465,7 @@
     container.innerHTML = '';
     let antall = 0;
     for (let i = 0; i < BACKUP_SLOTS; i++) {
-      const entry = _parseSafe(localStorage.getItem('lp_backup_' + i), null);
+      const entry = _parseSafe(_lsLes('lp_backup_' + i), null);
       if (!entry || !entry.state) continue;
       antall++;
       const prosj = _parseSafe(entry.state['lp_prosjekter'], []) || [];
@@ -11070,10 +11483,16 @@
       container.appendChild(rad);
     }
     if (!antall) container.innerHTML = '<div style="padding:1.5rem;text-align:center;font-size:0.8125rem;color:var(--dempet);">Ingen sikkerhetskopier ennå.</div>';
+    const bruk = document.getElementById('lagerBruk');
+    if (bruk) {
+      const b = _lsBruk(), mb = n => (n / 1048576).toLocaleString('nb-NO', { maximumFractionDigits: 1, minimumFractionDigits: 1 });
+      bruk.textContent = `Lager i nettleseren: denne appen bruker ${mb(b.egen)} MB. Alle appene på eiriksorbo.github.io bruker til sammen ${mb(b.alt)} av ca. ${mb(b.grense)} MB. Blir det fullt, slettes de eldste sikkerhetskopiene først.`;
+      bruk.classList.toggle('nesten-fullt', b.alt >= b.grense * 0.8);
+    }
   }
 
   function _gjenopprettBackup(slot) {
-    const entry = _parseSafe(localStorage.getItem('lp_backup_' + slot), null);
+    const entry = _parseSafe(_lsLes('lp_backup_' + slot), null);
     if (!entry || !entry.state) return;
     if (!confirm('Gjenopprett hele appen til sikkerhetskopien fra ' + _backupTidStr(entry.ts) + '?\n\nAll nåværende data erstattes. Nåværende tilstand sikkerhetskopieres først, så dette kan angres.')) return;
     _roterBackup(); // sikre nåværende tilstand før overskriving (entry holdes i variabel, upåvirket av rotasjon)
@@ -11082,16 +11501,16 @@
       const k = localStorage.key(i);
       if (k && k.startsWith('lp_') && !k.startsWith('lp_backup') && !k.endsWith('_base')) slett.push(k);
     }
-    slett.forEach(k => localStorage.removeItem(k));
+    slett.forEach(k => _lsFjern(k));
     Object.entries(entry.state)
       .filter(([k]) => !k.endsWith('_base') && !k.endsWith('_dirty'))
-      .forEach(([k, v]) => localStorage.setItem(k, v));
+      .forEach(([k, v]) => _lsSett(k, v));
     // Merk alle gjenopprettede prosjekter som endret lokalt. Uten dette hentet
     // appen skyen ved omlasting og skrev den over det som nettopp ble
     // gjenopprettet. Nå sendes gjenopprettingen opp med fletting mot det
     // gjeldende grunnlaget, så den slår igjennom på alle enheter.
-    (_parseSafe(localStorage.getItem('lp_prosjekter'), []) || []).forEach(p => {
-      if (p && p.id) localStorage.setItem('lp_' + p.id + '_dirty', Date.now().toString());
+    (_parseSafe(_lsLes('lp_prosjekter'), []) || []).forEach(p => {
+      if (p && p.id) _lsSett('lp_' + p.id + '_dirty', Date.now().toString());
     });
     location.reload();
   }
@@ -11112,6 +11531,18 @@
     _planleggVarsler();
     _oppdaterOffline();
     _rasktFangst();
+    _sjekkLagerBruk();
+  }
+
+  // Varsle én gang om dagen når lageret i nettleseren er over 80 % fullt, før
+  // lagringen begynner å feile (v6.11).
+  function _sjekkLagerBruk() {
+    const b = _lsBruk();
+    if (b.alt < b.grense * 0.8) return;
+    const iDag = _lokalDatoStr();
+    if (_lsLes('lp_lagervarsel') === iDag) return;
+    _lsSett('lp_lagervarsel', iDag);
+    setTimeout(() => visAngreToast(`Nettleserens lager er ${Math.round(b.alt / b.grense * 100)} % fullt. Se Innstillinger, Sikkerhetskopier.`), 1500);
   }
 
   function beOmVarsel() {
@@ -11126,7 +11557,7 @@
 
   function avvisVarsel() {
     document.getElementById('varselBanner').style.display = 'none';
-    localStorage.setItem('varsel_avvist', '1');
+    _lsSett('varsel_avvist', '1');
   }
 
   init();
@@ -11218,19 +11649,19 @@
     const d = {};
     _LISTER.forEach(([felt, n]) => {
       let v = null;
-      try { v = JSON.parse(localStorage.getItem('lp_' + pid + '_' + n) || 'null'); } catch (e) { v = null; }
+      try { v = JSON.parse(_lsLes('lp_' + pid + '_' + n) || 'null'); } catch (e) { v = null; }
       d[felt] = Array.isArray(v) ? v : [];
     });
     return d;
   }
   function _lesBase(pid) {
-    try { return JSON.parse(localStorage.getItem('lp_' + pid + '_base') || 'null'); } catch (e) { return null; }
+    try { return JSON.parse(_lsLes('lp_' + pid + '_base') || 'null'); } catch (e) { return null; }
   }
   function _skrivBase(pid, d) {
     const b = {};
     _LISTER.forEach(([felt]) => { b[felt] = Array.isArray(d[felt]) ? d[felt] : []; });
-    try { localStorage.setItem('lp_' + pid + '_base', JSON.stringify(b)); }
-    catch (e) { localStorage.removeItem('lp_' + pid + '_base'); /* uten grunnlag: trygg union neste gang */ }
+    try { _lsSett('lp_' + pid + '_base', JSON.stringify(b)); }
+    catch (e) { _lsFjern('lp_' + pid + '_base'); /* uten grunnlag: trygg union neste gang */ }
   }
   function _skyDok(data) {
     const d = {};
@@ -11284,13 +11715,13 @@
     let base = _lesBase(pid);
     // Uten grunnlag og uten usynkede endringer skal den lokale kopien være lik
     // skyen (første synk etter oppgradering): ta skyen som den er.
-    if (!base && !localStorage.getItem('lp_' + pid + '_dirty')) base = lokal;
+    if (!base && !_lsLes('lp_' + pid + '_dirty')) base = lokal;
     const ny = _flettDok(base, lokal, skyD);
     let endret = false;
     _LISTER.forEach(([felt, n]) => {
       const s = JSON.stringify(ny[felt]);
-      if (s !== localStorage.getItem('lp_' + pid + '_' + n)) {
-        localStorage.setItem('lp_' + pid + '_' + n, s);
+      if (s !== _lsLes('lp_' + pid + '_' + n)) {
+        _lsSett('lp_' + pid + '_' + n, s);
         endret = true;
       }
     });
@@ -11335,18 +11766,18 @@
     if (!prosjekt) return true;
     // En tom plassholder har ingenting å lagre og skal ikke bli et prosjekt i
     // skyen. Har den fått innhold, blir den her et vanlig prosjekt.
-    if (_erTomPlassholder(prosjekt)) { localStorage.removeItem(pk('dirty')); return true; }
+    if (_erTomPlassholder(prosjekt)) { _lsFjern(pk('dirty')); return true; }
     if (prosjekt.auto) _lokaleProsjekterForSky();
     if (!navigator.onLine) {
       visSynkStatus('Lagret lokalt, synkes når du er på nett', 'var(--varsel)', 4000);
       return false;   // dirty står: sendes ved 'online' eller neste lagring
     }
-    const dirtyToken = localStorage.getItem(pk('dirty'));
+    const dirtyToken = _lsLes(pk('dirty'));
     const lokal = _lesLokalDok(pid);
     const base = _lesBase(pid);
     let lokalFlog = [];
-    try { lokalFlog = JSON.parse(localStorage.getItem(pk('flog')) || '[]') || []; } catch (e) { lokalFlog = []; }
-    const lesObj = n => { try { return JSON.parse(localStorage.getItem(pk(n)) || '{}') || {}; } catch (e) { return {}; } };
+    try { lokalFlog = JSON.parse(_lsLes(pk('flog')) || '[]') || []; } catch (e) { lokalFlog = []; }
+    const lesObj = n => { try { return JSON.parse(_lsLes(pk(n)) || '{}') || {}; } catch (e) { return {}; } };
     try {
       visSynkStatus('Synkroniserer…', 'var(--varsel)');
       const ref = doc(db, 'brukere', userId, 'prosjekter', pid);
@@ -11369,10 +11800,10 @@
       // lagringen pågikk bevares av flettingen og sendes med neste lagring.
       const endret = _adopterSky(pid, res.flettet);
       let nåFlog = [];
-      try { nåFlog = JSON.parse(localStorage.getItem(pk('flog')) || '[]') || []; } catch (e) { nåFlog = []; }
-      localStorage.setItem(pk('flog'), JSON.stringify(window._flogUnion(nåFlog, res.flog)));
+      try { nåFlog = JSON.parse(_lsLes(pk('flog')) || '[]') || []; } catch (e) { nåFlog = []; }
+      _lsSett(pk('flog'), JSON.stringify(window._flogUnion(nåFlog, res.flog)));
       // Tøm dirty-markøren bare hvis ingen ny lokal endring kom mens vi lagret.
-      if (localStorage.getItem(pk('dirty')) === dirtyToken) localStorage.removeItem(pk('dirty'));
+      if (_lsLes(pk('dirty')) === dirtyToken) _lsFjern(pk('dirty'));
       if (endret) {
         if (pid === window._getAktivtProsjektId()) _oppdaterAppFraSky();
         else if (typeof renderAlleLister === 'function') renderAlleLister();
@@ -11398,10 +11829,10 @@
   // alltid tilbake, og lytteren overskrev lista lokalt (et prosjekt laget her
   // før synk forsvant). Nå flettes den mot et eget grunnlag, som elementene.
   function _lesProsjektBase() {
-    try { return JSON.parse(localStorage.getItem('lp_prosjekter_base') || 'null'); } catch (e) { return null; }
+    try { return JSON.parse(_lsLes('lp_prosjekter_base') || 'null'); } catch (e) { return null; }
   }
   function _skrivProsjektBase(liste) {
-    try { localStorage.setItem('lp_prosjekter_base', JSON.stringify(Array.isArray(liste) ? liste : [])); } catch (e) { /* union neste gang */ }
+    try { _lsSett('lp_prosjekter_base', JSON.stringify(Array.isArray(liste) ? liste : [])); } catch (e) { /* union neste gang */ }
   }
 
   // ── Plassholderen «Mitt prosjekt» (v6.5) ──
@@ -11416,7 +11847,7 @@
     if (!(p && p.auto && p.id)) return false;
     return _LISTER.every(([, n]) => {
       let v = null;
-      try { v = JSON.parse(localStorage.getItem('lp_' + p.id + '_' + n) || 'null'); } catch (e) { v = null; }
+      try { v = JSON.parse(_lsLes('lp_' + p.id + '_' + n) || 'null'); } catch (e) { v = null; }
       return !Array.isArray(v) || v.length === 0;
     });
   }
@@ -11428,7 +11859,7 @@
     const iSky = new Set(skyListe.map(p => p && p.id));
     const fjern = lokal.filter(p => p && !iSky.has(p.id) && _erTomPlassholder(p));
     if (!fjern.length) return lokal;
-    fjern.forEach(p => ['a','o','t','k','tl','fa','fo','base','dirty','flog'].forEach(s => localStorage.removeItem('lp_' + p.id + '_' + s)));
+    fjern.forEach(p => ['a','o','t','k','tl','fa','fo','base','dirty','flog'].forEach(s => _lsFjern('lp_' + p.id + '_' + s)));
     return lokal.filter(p => !fjern.includes(p));
   }
   // Prosjektlista slik den skal til skyen: uten tomme plassholdere. En
@@ -11436,7 +11867,7 @@
   // skilt seg fra skyens kopi og vunnet hver fletting.
   function _lokaleProsjekterForSky() {
     let lokal = [];
-    try { lokal = JSON.parse(localStorage.getItem('lp_prosjekter') || '[]') || []; } catch (e) { lokal = []; }
+    try { lokal = JSON.parse(_lsLes('lp_prosjekter') || '[]') || []; } catch (e) { lokal = []; }
     if (lokal.some(p => p && p.auto && !_erTomPlassholder(p))) {
       lokal = lokal.map(p => {
         if (!(p && p.auto) || _erTomPlassholder(p)) return p;
@@ -11490,7 +11921,7 @@
         aktivtProsjekt: window._getAktivtProsjektId() || pid,
         // Fangstprosjektet deles mellom enhetene; skyens verdi bæres videre når
         // denne enheten ikke har satt noe selv.
-        fangstProsjekt: localStorage.getItem('lp_fangstProsjekt') || data.fangstProsjekt || null,
+        fangstProsjekt: _lsLes('lp_fangstProsjekt') || data.fangstProsjekt || null,
         oppdatert: new Date().toISOString()
       }, { merge: true });
       return liste;
@@ -11505,7 +11936,7 @@
     const uid = window._currentUid;
     if (!uid) return;
     (window._getProsjekter && window._getProsjekter() || []).forEach(p => {
-      if (p && p.id && localStorage.getItem('lp_' + p.id + '_dirty')) lagreTilSky(uid, p.id);
+      if (p && p.id && _lsLes('lp_' + p.id + '_dirty')) lagreTilSky(uid, p.id);
     });
   });
 
@@ -11592,7 +12023,7 @@
     const pk = s => 'lp_' + prosjektId + '_' + s;
     // Usynkede lokale endringer: lagringen fletter dem med skyen og tar
     // samtidig inn det som er nytt der, så det er alt som trengs.
-    if (localStorage.getItem(pk('dirty'))) {
+    if (_lsLes(pk('dirty'))) {
       try { return await lagreTilSky(userId, prosjektId); } catch(e) { return false; /* la dirty stå til neste forsøk */ }
     }
     let snap, fraServer = true;
@@ -11609,15 +12040,15 @@
       // Flettingen bevarer en endring brukeren rakk å gjøre mens hentingen
       // pågikk (f.eks. en avhuking rett etter prosjektbytte).
       _adopterSky(prosjektId, _skyDok(data));
-      if (data.filterAkt) localStorage.setItem(pk('fa'), JSON.stringify(data.filterAkt));
-      if (data.filterOpp) localStorage.setItem(pk('fo'), JSON.stringify(data.filterOpp));
-      if (data.tidslinjeGrenser) localStorage.setItem(pk('tl'), JSON.stringify(data.tidslinjeGrenser));
+      if (data.filterAkt) _lsSett(pk('fa'), JSON.stringify(data.filterAkt));
+      if (data.filterOpp) _lsSett(pk('fo'), JSON.stringify(data.filterOpp));
+      if (data.tidslinjeGrenser) _lsSett(pk('tl'), JSON.stringify(data.tidslinjeGrenser));
       // Fullført-logg: union (aldri overskriv lokal historikk).
-      const lokalFlog = JSON.parse(localStorage.getItem(pk('flog')) || '[]');
-      localStorage.setItem(pk('flog'), JSON.stringify(window._flogUnion(lokalFlog, data.flog || [])));
+      const lokalFlog = JSON.parse(_lsLes(pk('flog')) || '[]');
+      _lsSett(pk('flog'), JSON.stringify(window._flogUnion(lokalFlog, data.flog || [])));
     });
     // Kom det en lokal endring mens hentingen pågikk, er den bevart; send den opp.
-    if (localStorage.getItem(pk('dirty'))) {
+    if (_lsLes(pk('dirty'))) {
       try { await lagreTilSky(userId, prosjektId); } catch(e) { /* la dirty stå */ }
     }
     return fraServer;
@@ -11640,19 +12071,19 @@
       _kjedet(prosjektId, async () => {
         // Fullført-logg: union inn i lokal uavhengig av øvrige felt (append-only).
         if (Array.isArray(data.flog)) {
-          const lokalFlog = JSON.parse(localStorage.getItem(pk('flog')) || '[]');
+          const lokalFlog = JSON.parse(_lsLes(pk('flog')) || '[]');
           const mergetFlog = window._flogUnion(lokalFlog, data.flog);
-          if (JSON.stringify(mergetFlog) !== localStorage.getItem(pk('flog')))
-            localStorage.setItem(pk('flog'), JSON.stringify(mergetFlog));
+          if (JSON.stringify(mergetFlog) !== _lsLes(pk('flog')))
+            _lsSett(pk('flog'), JSON.stringify(mergetFlog));
         }
         // Flett i stedet for å overskrive: har brukeren usynkede endringer her,
         // består de (før ble de visket ut av første endring fra en annen enhet).
         let endret = _adopterSky(prosjektId, _skyDok(data));
         const nyFA = JSON.stringify(data.filterAkt || {});
         const nyFO = JSON.stringify(data.filterOpp || {});
-        if (data.filterAkt && nyFA !== localStorage.getItem(pk('fa'))) { localStorage.setItem(pk('fa'), nyFA); endret = true; }
-        if (data.filterOpp && nyFO !== localStorage.getItem(pk('fo'))) { localStorage.setItem(pk('fo'), nyFO); endret = true; }
-        if (data.tidslinjeGrenser) localStorage.setItem(pk('tl'), JSON.stringify(data.tidslinjeGrenser));
+        if (data.filterAkt && nyFA !== _lsLes(pk('fa'))) { _lsSett(pk('fa'), nyFA); endret = true; }
+        if (data.filterOpp && nyFO !== _lsLes(pk('fo'))) { _lsSett(pk('fo'), nyFO); endret = true; }
+        if (data.tidslinjeGrenser) _lsSett(pk('tl'), JSON.stringify(data.tidslinjeGrenser));
         if (endret) {
           visSynkStatus('↓ Mottatt fra sky', 'var(--blå)');
           _oppdaterAppFraSky();
@@ -11886,7 +12317,7 @@
 
         // Usynkede lokale endringer i målprosjektet opp først. (_lagreNå direkte:
         // lagreTilSky ville ventet på denne kjeden, altså på seg selv.)
-        if (localStorage.getItem(pk('dirty'))) {
+        if (_lsLes(pk('dirty'))) {
           const ok = await _lagreNå(userId, pid);
           if (!ok) { console.warn('[INNBOKS] Utsatt for', pid, ': fikk ikke synket lokale endringer først'); return; }
         }
@@ -11905,11 +12336,11 @@
         // lister som utgangspunkt, ellers ville vi opprettet det nesten tomt.
         const finnes = pSnap && pSnap.exists();
         const fersk = finnes ? pSnap.data() : {};
-        const todosL    = finnes ? (fersk.todos    || []) : JSON.parse(localStorage.getItem(pk('t')) || '[]');
-        const oppgaverL = finnes ? (fersk.oppgaver || []) : JSON.parse(localStorage.getItem(pk('o')) || '[]');
-        const flogL     = Array.isArray(fersk.flog) ? fersk.flog : JSON.parse(localStorage.getItem(pk('flog')) || '[]');
-        const katL      = finnes ? (fersk.kategorier || []) : JSON.parse(localStorage.getItem(pk('k')) || '[]');
-        const aktivL    = finnes ? (fersk.aktiviteter || []) : JSON.parse(localStorage.getItem(pk('a')) || '[]');
+        const todosL    = finnes ? (fersk.todos    || []) : JSON.parse(_lsLes(pk('t')) || '[]');
+        const oppgaverL = finnes ? (fersk.oppgaver || []) : JSON.parse(_lsLes(pk('o')) || '[]');
+        const flogL     = Array.isArray(fersk.flog) ? fersk.flog : JSON.parse(_lsLes(pk('flog')) || '[]');
+        const katL      = finnes ? (fersk.kategorier || []) : JSON.parse(_lsLes(pk('k')) || '[]');
+        const aktivL    = finnes ? (fersk.aktiviteter || []) : JSON.parse(_lsLes(pk('a')) || '[]');
         // Forespørselen kan oppgi kategori ved NAVN (køen kjenner ikke id-ene).
         // Ukjent navn gir null, ikke en ny kategori: køen skal ikke kunne
         // utvide vokabularet i et prosjekt, bare bruke det som finnes.
@@ -12186,8 +12617,8 @@
           // Skyen er nå fasit for prosjektet. Flett den inn lokalt, så en endring
           // gjort her mens sveipet pågikk ikke går tapt.
           _adopterSky(pid, utfall.sky);
-          if (utfall.endretFlog) localStorage.setItem(pk('flog'),
-            JSON.stringify(window._flogUnion(JSON.parse(localStorage.getItem(pk('flog')) || '[]'), utfall.flogL)));
+          if (utfall.endretFlog) _lsSett(pk('flog'),
+            JSON.stringify(window._flogUnion(JSON.parse(_lsLes(pk('flog')) || '[]'), utfall.flogL)));
         }
         behandlet.push(...utfall.gruppeBehandlet);
         lagtTil += utfall.lagtTil; fullfortAntall += utfall.fullfortAntall;
@@ -12292,7 +12723,7 @@
         const snap = await getDocFromServer(doc(db, 'brukere', uid));
         if (snap.exists()) {
           const data = snap.data();
-          if (data.fangstProsjekt) localStorage.setItem('lp_fangstProsjekt', data.fangstProsjekt);
+          if (data.fangstProsjekt) _lsSett('lp_fangstProsjekt', data.fangstProsjekt);
           if (data.prosjekter) _adopterProsjektliste(data.prosjekter, data.aktivtProsjekt);
         }
       } catch(e) { /* offline: lokale data blir stående */ }
@@ -12367,7 +12798,7 @@
         // Fangstprosjektet er delt mellom enheter. Sky er master ved oppstart:
         // hver lokal endring pushes umiddelbart, så sky-verdien er alltid den
         // nyeste, og enhetene konvergerer.
-        if (brukerData.fangstProsjekt) localStorage.setItem('lp_fangstProsjekt', brukerData.fangstProsjekt);
+        if (brukerData.fangstProsjekt) _lsSett('lp_fangstProsjekt', brukerData.fangstProsjekt);
         if (brukerData.aktiviteter && !brukerData.prosjekter) {
           // Gammel flat struktur i sky – migrer til subcollection
           // Bruk lokalt prosjekt-ID som kilde til sannhet
@@ -12384,7 +12815,7 @@
                 filterOpp:   brukerData.filterOpp || {},
                 oppdatert:   brukerData.oppdatert || new Date().toISOString()
               });
-              const lokaleProsjekter = JSON.parse(localStorage.getItem('lp_prosjekter') || '[]');
+              const lokaleProsjekter = JSON.parse(_lsLes('lp_prosjekter') || '[]');
               await setDoc(doc(db, 'brukere', bruker.uid), {
                 prosjekter: lokaleProsjekter,
                 aktivtProsjekt: pid,
@@ -12400,7 +12831,7 @@
           // Ny struktur finnes i sky — synkroniser prosjektliste
           const skyProsjekter = brukerData.prosjekter;
           // En tom plassholder fra en tom lokal kopi skal ikke bli med (v6.5).
-          const lokaleProsjekter = _utenPlassholdere(JSON.parse(localStorage.getItem('lp_prosjekter') || '[]'), skyProsjekter);
+          const lokaleProsjekter = _utenPlassholdere(JSON.parse(_lsLes('lp_prosjekter') || '[]'), skyProsjekter);
 
           // Flett mot grunnlaget: nye lokale prosjekter beholdes, prosjekter
           // slettet på en annen enhet forsvinner også her. (Uten grunnlag, første
@@ -12461,7 +12892,7 @@
 
       // Vis varsel-banner nå som bruker er logget inn
       if ('Notification' in window && Notification.permission === 'default') {
-        const avvist = localStorage.getItem('varsel_avvist');
+        const avvist = _lsLes('varsel_avvist');
         if (!avvist) document.getElementById('varselBanner').style.display = 'flex';
       }
 
