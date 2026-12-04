@@ -437,7 +437,12 @@ async function hentAlt() {
 const { prosjekter, dataPerPid, innboks, fangstProsjekt, n, token } = await hentAlt();
 
 if (SOM_JSON) {
-  console.log(JSON.stringify({ hentet: new Date().toISOString(), prosjekter, dataPerPid, innboks, fangstProsjekt }, null, 2));
+  // Vent til alt er skrevet før vi avslutter. Til en pipe skriver Node
+  // asynkront, og process.exit() rett etter console.log kuttet utdataene ved
+  // 64 KB (eksporten passerte det i desember 2026), så den som leste fikk
+  // avkuttet JSON.
+  const json = JSON.stringify({ hentet: new Date().toISOString(), prosjekter, dataPerPid, innboks, fangstProsjekt }, null, 2);
+  await new Promise(ferdig => process.stdout.write(json + '\n', ferdig));
   process.exit(0);
 }
 
