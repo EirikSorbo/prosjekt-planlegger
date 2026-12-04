@@ -5,15 +5,23 @@
 // aldri tilbake til Firestore (skriving til appen skjer via fangst.mjs, som
 // bruker innboks-kanalen appen selv tømmer).
 //
+// Ett unntak, og bare gjennom den samme innbokskøen: notatlenkene (v6.12).
+// Har en README.md i vaulten `planlegger: <prosjekt-id>` i frontmatteren, og
+// vet ikke appen om den mappa ennå, legges en «notater»-forespørsel i køen,
+// så appen kan vise en knapp til notatene. Ingenting skrives direkte, og en
+// forespørsel som allerede venter i køen sendes ikke på nytt.
+//
 // Kjøres av launchd hvert kvarter (se no.eiriksorbo.prosjekt-planlegger-synk.plist)
 // og manuelt/av Claude ved behov. Uten nokkel.json avslutter den stille
 // med kode 0, så launchd-jobben er ufarlig før oppsettet er fullført.
 //
 // Bruk:
-//   node vault-synk.mjs            skriv/oppdater filene i vaulten
+//   node vault-synk.mjs            skriv/oppdater filene i vaulten, og send notatlenker
 //   node vault-synk.mjs --json     skriv rådata til stdout i stedet (for Claude)
+//   node vault-synk.mjs --torr     vis hvilke notatlenker som ville blitt sendt; endrer ingenting
+//   node vault-synk.mjs --uten-notater   som vanlig, men uten å sende notatlenker
 //   node vault-synk.mjs --demo     testdata, skrives til $TMPDIR/prosjekt-planlegger-demo
-//   node vault-synk.mjs --maal DIR overstyr målmappe
+//   node vault-synk.mjs --maal DIR overstyr målmappe (sender ikke notatlenker)
 //
 // Vault-konvensjoner som følges (se vaultens AGENTS.md): frontmatter med
 // title/created/updated/tags/status, kebab-case-filnavn uten æøå, ingen
@@ -21,16 +29,19 @@
 // status: stale i stedet).
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HER = dirname(fileURLToPath(import.meta.url));
 const NOKKEL_STI = join(HER, 'nokkel.json');
 const STANDARD_MAAL = '/Users/eiriks05/Library/Mobile Documents/iCloud~md~obsidian/Documents/Jobb-hjernen/areas/prosjekt-planlegger';
+const VAULT = join(STANDARD_MAAL, '..', '..');
 
 const arg = process.argv.slice(2);
 const SOM_JSON = arg.includes('--json');
 const DEMO = arg.includes('--demo');
+const TORR = arg.includes('--torr');
+const UTEN_NOTATER = arg.includes('--uten-notater');
 const MAAL = arg.includes('--maal') ? arg[arg.indexOf('--maal') + 1]
            : DEMO ? join(process.env.TMPDIR || '/tmp', 'prosjekt-planlegger-demo')
            : STANDARD_MAAL;
@@ -310,6 +321,83 @@ function merkForeldrelose(maal, gyldigeSlugs) {
   }
 }
 
+// ── Notatlenker (v6.12) ─────────────────────────────────────────────────────
+// Koblingen står i vaulten: `planlegger: <prosjekt-id>` i frontmatteren til en
+// mappes README.md. Appen får vite om den gjennom køen (type 'notater', kønivå
+// 5) og viser en knapp som åpner README-en i Obsidian.
+
+// Alle README.md i vaulten med planlegger-felt: Map prosjekt-id → sti i vaulten.
+// To README-er med samme id er en feil i vaulten; da sendes ingenting for den.
+function finnKoblinger(vault) {
+  const funnet = new Map(), dobbel = new Set();
+  const hopp = rel => rel.split('/').some(d => d.startsWith('.')) || rel === 'sources/onenote' || rel === 'templates';
+  const gå = rel => {
+    let innhold;
+    try { innhold = readdirSync(join(vault, rel), { withFileTypes: true }); } catch { return; }
+    for (const e of innhold) {
+      const sti = rel ? rel + '/' + e.name : e.name;
+      if (hopp(sti)) continue;
+      if (e.isDirectory()) gå(sti);
+      else if (e.name === 'README.md' && rel) {
+        let tekst;
+        try { tekst = readFileSync(join(vault, sti), 'utf8'); } catch { continue; }
+        const fm = tekst.match(/^---\r?\n([\s\S]*?)\r?\n---/);
+        const m = fm && fm[1].match(/^planlegger:[ \t]*(.*)$/m);
+        if (!m) continue;
+        let id = m[1].trim();
+        id = /^["']/.test(id) ? id.replace(/^["']|["'].*$/g, '') : id.replace(/\s+#.*$/, '');
+        if (!id) continue;
+        if (funnet.has(id)) dobbel.add(id); else funnet.set(id, sti);
+      }
+    }
+  };
+  gå('');
+  for (const id of dobbel) {
+    console.log('advarsel: flere README-er har planlegger: ' + id + ' (' + funnet.get(id) + ' m.fl.); sender ingen notatlenke for den');
+    funnet.delete(id);
+  }
+  return funnet;
+}
+
+// Forespørslene som trengs: for hvert prosjekt der appens lenke ikke er den
+// vaulten sier, og der den riktige forespørselen ikke allerede venter i køen.
+function notatForesporsler(prosjekter, innboks, koblinger, vaultNavn) {
+  const ut = [];
+  for (const p of prosjekter) {
+    const onsket = koblinger.get(p.id) || null;
+    const iAppen = (typeof p.notatSti === 'string' && p.notatSti) ? p.notatSti : null;
+    const vaultIAppen = p.notatVault || 'Jobb-hjernen';
+    if (onsket === iAppen && (!onsket || vaultIAppen === vaultNavn)) continue;
+    // Den nyeste ventende forespørselen for prosjektet er den som gjelder til slutt.
+    const ventende = innboks
+      .filter(r => r && r.type === 'notater' && r.prosjektId === p.id)
+      .sort((a, b) => String(a.opprettet || '').localeCompare(String(b.opprettet || '')))
+      .pop();
+    if (ventende && (ventende.notatSti || null) === onsket) continue;
+    ut.push({ p, notatSti: onsket });
+  }
+  return ut;
+}
+
+async function sendNotatForesporsel(n, token, { p, notatSti }, vaultNavn) {
+  const felter = {
+    kilde: { stringValue: 'vault-synk' },
+    opprettet: { stringValue: new Date().toISOString() },
+    type: { stringValue: 'notater' },
+    krevNiva: { integerValue: '5' },
+    prosjektId: { stringValue: p.id }
+  };
+  if (notatSti) {
+    felter.notatSti = { stringValue: notatSti };
+    felter.notatVault = { stringValue: vaultNavn };
+  }
+  const r = await fetch(
+    'https://firestore.googleapis.com/v1/projects/' + n.projectId + '/databases/(default)/documents/brukere/' + n.eierUid + '/innboks',
+    { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: felter }) });
+  if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + (await r.text()).slice(0, 200));
+}
+
 // ── Hoveddel ────────────────────────────────────────────────────────────────
 
 async function hentAlt() {
@@ -343,13 +431,23 @@ async function hentAlt() {
   for (const p of prosjekter)
     dataPerPid[p.id] = await hentDok(n, token, 'brukere/' + n.eierUid + '/prosjekter/' + p.id) || {};
   const innboks = await listSamling(n, token, 'brukere/' + n.eierUid + '/innboks');
-  return { prosjekter, dataPerPid, innboks, fangstProsjekt: bruker.fangstProsjekt || null };
+  return { prosjekter, dataPerPid, innboks, fangstProsjekt: bruker.fangstProsjekt || null, n, token };
 }
 
-const { prosjekter, dataPerPid, innboks, fangstProsjekt } = await hentAlt();
+const { prosjekter, dataPerPid, innboks, fangstProsjekt, n, token } = await hentAlt();
 
 if (SOM_JSON) {
   console.log(JSON.stringify({ hentet: new Date().toISOString(), prosjekter, dataPerPid, innboks, fangstProsjekt }, null, 2));
+  process.exit(0);
+}
+
+// Notatlenker: bare mot den ekte vaulten, ikke for demo eller annen målmappe.
+const VAULT_NAVN = basename(VAULT);
+const sendNotater = !DEMO && !UTEN_NOTATER && MAAL === STANDARD_MAAL;
+const notatPlan = sendNotater || TORR ? notatForesporsler(prosjekter, innboks, finnKoblinger(VAULT), VAULT_NAVN) : [];
+if (TORR) {
+  console.log(notatPlan.length ? 'Notatlenker som ville blitt sendt (--torr, ingenting sendt):' : 'Ingen notatlenker å sende.');
+  for (const { p, notatSti } of notatPlan) console.log('  ' + p.navn + ' (' + p.id + ') → ' + (notatSti || '(fjern lenken)'));
   process.exit(0);
 }
 
@@ -369,3 +467,15 @@ writeFileSync(join(MAAL, 'prosjekt-planlegger-data.json'),
   JSON.stringify({ hentet: new Date().toISOString(), prosjekter, dataPerPid, innboks }, null, 2));
 merkForeldrelose(MAAL, slugs);
 console.log(naa() + ': synket ' + prosjekter.length + ' prosjekter til ' + MAAL + ' (' + endret + ' endret)');
+
+// Til slutt: notatlenkene appen mangler. En feil her stopper ikke synken.
+if (sendNotater) {
+  for (const f of notatPlan) {
+    try {
+      await sendNotatForesporsel(n, token, f, VAULT_NAVN);
+      console.log('notatlenke lagt i køen: ' + f.p.navn + ' → ' + (f.notatSti || '(fjernet)'));
+    } catch (e) {
+      console.log('notatlenke for ' + f.p.navn + ' feilet: ' + e.message);
+    }
+  }
+}

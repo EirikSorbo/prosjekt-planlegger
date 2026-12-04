@@ -24,6 +24,13 @@ Obsidian-vaulten «Jobb-hjernen»:
   Dagsplanen (kønivå 3, appen v5.8+) lagres i `brukere/<uid>/dagsplaner/<dato>`
   og vises øverst på Start. En ny sending for samme dato erstatter den forrige;
   `--dagsplan-fjern ÅÅÅÅ-MM-DD` tar den bort.
+- **Notatlenker (kønivå 5, appen v6.12+):** står det `planlegger: <prosjekt-id>`
+  i frontmatteren til en README.md i vaulten, legger `vault-synk.mjs` en
+  «notater»-forespørsel i køen når appen ikke kjenner mappa ennå (aldri to like
+  på rad). Appen viser da en bok-knapp i toppstripen og på Status-kortet som
+  åpner README-en i Obsidian. `node tools/vault-synk.mjs --torr` viser hva som
+  ville blitt sendt; `fangst.mjs --notater "sti/README.md" --prosjekt N` og
+  `--fjern-notater --prosjekt N` gjør det for hånd.
 - **Kill switch:** deaktiver Claude-brukeren i Firebase-konsollen
   (Authentication → Users → ⋮ → Disable account), så er all tilgang død.
 

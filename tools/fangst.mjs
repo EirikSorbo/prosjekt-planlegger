@@ -28,6 +28,14 @@
 //     Appen sletter bare et helt tomt prosjekt (ingen to-dos, milepæler eller
 //     leveranser). Flere med samme navn: oppgi id-en, som listes ved treff.
 //
+// Notatlenke til Obsidian-vaulten (kønivå 5, appen v6.12 og nyere):
+//   node fangst.mjs --notater "projects/historieappen/README.md" --prosjekt "Historieappen"
+//   node fangst.mjs --fjern-notater --prosjekt "Historieappen"
+//   node fangst.mjs --notater "sti/README.md" --prosjekt-id inn_xxx   prosjekt som ennå bare er i køen
+//     Stien er relativ til vaulten (Jobb-hjernen, eller --vault «Navn»). Appen
+//     viser da en knapp som åpner notatet i Obsidian. Vanligvis sender
+//     vault-synk.mjs dette selv ut fra `planlegger: <id>` i README-ene.
+//
 // Dagsplan med klokkeslett (vises øverst på Start i appen):
 //   node fangst.mjs --dagsplan .../areas/dagsplan/2026-10-30.md   send (eller erstatt) planen
 //   node fangst.mjs --dagsplan fil.md --vis                       bare vis hva som leses, send ingenting
@@ -63,8 +71,13 @@ let under = '', notat = '', dato = '', datoTil = '', fil = '', migrerFil = '';
 let somMilepael = false, somAktivitet = false, somResultat = false;
 let dagsplanFil = '', dagsplanFjern = '', bareVis = false;
 let nyttProsjekt = '', slettProsjekt = '', pType = '', maal = '', neste = '', sluttdato = '';
+let notatSti = null, fjernNotater = false, vaultNavn = '', prosjektIdArg = '';
 for (let i = 0; i < arg.length; i++) {
-  if (arg[i] === '--nytt-prosjekt') nyttProsjekt = arg[++i] || '';
+  if (arg[i] === '--notater') notatSti = arg[++i] || '';
+  else if (arg[i] === '--prosjekt-id') prosjektIdArg = arg[++i] || '';
+  else if (arg[i] === '--fjern-notater') fjernNotater = true;
+  else if (arg[i] === '--vault') vaultNavn = arg[++i] || '';
+  else if (arg[i] === '--nytt-prosjekt') nyttProsjekt = arg[++i] || '';
   else if (arg[i] === '--slett-prosjekt') slettProsjekt = arg[++i] || '';
   else if (arg[i] === '--type') pType = arg[++i] || '';
   else if (arg[i] === '--maal') maal = arg[++i] || '';
@@ -98,7 +111,16 @@ const ekteDato = s => {
   return !isNaN(d) && d.toISOString().slice(0, 10) === s;
 };
 
-if (nyttProsjekt || slettProsjekt) {
+// Samme regler som appen bruker (_køNotater): relativ sti i vaulten.
+const gyldigNotatSti = s => typeof s === 'string' && s.length > 0 && s.length <= 300
+  && !/^[a-z][a-z0-9+.-]*:/i.test(s) && !s.startsWith('/') && !s.split('/').includes('..') && !/[\x00-\x1f]/.test(s);
+
+if (notatSti !== null || fjernNotater) {
+  if (!prosjektNavn && !prosjektIdArg) { console.error('--notater og --fjern-notater krever --prosjekt (eller --prosjekt-id).'); process.exit(1); }
+  if (notatSti !== null && fjernNotater) { console.error('Bruk enten --notater eller --fjern-notater.'); process.exit(1); }
+  if (notatSti !== null && !gyldigNotatSti(notatSti.trim())) { console.error('Ugyldig sti (relativ i vaulten, f.eks. projects/navn/README.md):', notatSti); process.exit(1); }
+  if (vaultNavn && (vaultNavn.length > 100 || /[\x00-\x1f\/\\]/.test(vaultNavn))) { console.error('Ugyldig --vault:', vaultNavn); process.exit(1); }
+} else if (nyttProsjekt || slettProsjekt) {
   if (nyttProsjekt && !nyttProsjekt.trim()) { console.error('--nytt-prosjekt trenger et navn.'); process.exit(1); }
   if (pType && !['ansvar', 'frist', 'langsiktig'].includes(pType)) { console.error('--type må være ansvar, frist eller langsiktig:', pType); process.exit(1); }
   if (sluttdato && !ekteDato(sluttdato)) { console.error('Ugyldig --sluttdato (bruk YYYY-MM-DD):', sluttdato); process.exit(1); }
@@ -110,6 +132,7 @@ if (nyttProsjekt || slettProsjekt) {
   console.error('      node fangst.mjs --fil plan.json   |   --migrer migrasjon.json');
   console.error('      node fangst.mjs --dagsplan ÅÅÅÅ-MM-DD.md [--vis]   |   --dagsplan-fjern ÅÅÅÅ-MM-DD');
   console.error('      node fangst.mjs --nytt-prosjekt "Navn" [--type T] [--maal M] [--neste N] [--sluttdato D]   |   --slett-prosjekt "Navn eller id"');
+  console.error('      node fangst.mjs --notater "sti/README.md" --prosjekt N [--vault V]   |   --fjern-notater --prosjekt N');
   process.exit(1);
 }
 for (const [navn, verdi] of [['--frist', frist], ['--dato', dato], ['--datoTil', datoTil]]) {
@@ -237,6 +260,8 @@ async function sendForespørsel(token, felter) {
     { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
       body: JSON.stringify({ fields: felter }) });
   if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  // Dokument-id-en: appen gir et prosjekt fra køen id-en inn_<dokument-id>.
+  return String(((await r.json()) || {}).name || '').split('/').pop();
 }
 
 // Match: eksakt (case-insensitivt) først, ellers unik delstreng.
@@ -364,9 +389,37 @@ if (nyttProsjekt || slettProsjekt) {
     felter.prosjektId = { stringValue: mål.id };
     melding = 'Sletting av «' + mål.navn + '» (' + mål.id + ') lagt i køen. Appen sletter det bare hvis det er tomt.';
   }
-  try { await sendForespørsel(token, felter); }
+  let dokId;
+  try { dokId = await sendForespørsel(token, felter); }
   catch (e) { console.error('Skriving feilet:', e.message); process.exit(1); }
   console.log(melding);
+  if (nyttProsjekt && dokId)
+    console.log('Et nytt prosjekt får id-en inn_' + dokId + ' (finnes det fra før, beholdes den gamle).');
+  process.exit(0);
+}
+
+// ── Notatlenke ──────────────────────────────────────────────────────────────
+// Krever kønivå 5: en eldre app lar forespørselen ligge til den er oppdatert.
+if (notatSti !== null || fjernNotater) {
+  // --prosjekt-id brukes for et prosjekt som ligger i køen og ikke er laget ennå
+  // (id-en skrives ut av --nytt-prosjekt). Appen lar forespørselen vente til det finnes.
+  const pid = prosjektIdArg || await prosjektIdFor(prosjektNavn);
+  const felter = {
+    kilde: { stringValue: 'claude' },
+    opprettet: { stringValue: new Date().toISOString() },
+    type: { stringValue: 'notater' },
+    krevNiva: { integerValue: '5' },
+    prosjektId: { stringValue: pid }
+  };
+  if (notatSti !== null) {
+    felter.notatSti = { stringValue: notatSti.trim() };
+    felter.notatVault = { stringValue: vaultNavn || 'Jobb-hjernen' };
+  }
+  try { await sendForespørsel(token, felter); }
+  catch (e) { console.error('Skriving feilet:', e.message); process.exit(1); }
+  console.log(notatSti !== null
+    ? 'Notatlenke til «' + notatSti.trim() + '» lagt i køen, vises i appen når den er åpen (v6.12+).'
+    : 'Fjerning av notatlenken lagt i køen, utføres når appen er åpen (v6.12+).');
   process.exit(0);
 }
 

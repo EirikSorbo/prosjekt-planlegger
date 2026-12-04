@@ -2347,6 +2347,9 @@
   <div class="header-handlinger">
     <span id="dagerIgjenBadge" style="display:none;font-family:var(--font-ui);font-weight:600;font-size:0.6875rem;color:var(--dempet);letter-spacing:0.3px;white-space:nowrap;opacity:0.7;"></span>
     <span id="filterBadge" class="filter-merke" style="display:none;" onclick="åpneKategoriModal()"></span>
+    <a class="header-knapp" id="notaterKnapp" style="display:none;" title="Notatene i Obsidian" aria-label="Åpne notatene til prosjektet i Obsidian">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+    </a>
     <button class="header-knapp" id="sokKnapp" onclick="gåTilSøk()" title="Søk i alt">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
     </button>
@@ -2497,7 +2500,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.11</div>
+<div class="versjon">Prosjekt-planlegger v6.12</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -3442,6 +3445,42 @@
     return true;
   };
 
+  // ── Notater i vaulten (v6.12) ────────────────────────────────────────────
+  // Et prosjekt kan peke på notatmappa si i Obsidian-vaulten: p.notatSti er
+  // stien til mappas README.md, relativ til vaulten, og p.notatVault vaultens
+  // navn. Feltene settes bare fra køen (type 'notater', sendt av vault-synk.mjs
+  // ut fra `planlegger: <id>` i README-ens frontmatter) og vises som en knapp
+  // som åpner notatet i Obsidian, på Mac og telefon. Lenken bygges her, så
+  // køen kan aldri sette en vilkårlig adresse.
+  function _notatLenke(p) {
+    if (!p || typeof p.notatSti !== 'string' || !p.notatSti) return null;
+    const vault = typeof p.notatVault === 'string' && p.notatVault ? p.notatVault : 'Jobb-hjernen';
+    return 'obsidian://open?vault=' + encodeURIComponent(vault) + '&file=' + encodeURIComponent(p.notatSti);
+  }
+  function oppdaterNotatKnapp() {
+    const k = document.getElementById('notaterKnapp');
+    if (!k) return;
+    const lenke = _alleAktiv() ? null : _notatLenke(hentAktivtProsjekt());
+    k.style.display = lenke ? '' : 'none';
+    if (lenke) k.href = lenke; else k.removeAttribute('href');
+  }
+  // Køen (v6.12): sett eller fjern notatlenken på prosjektet med denne id-en.
+  // Lager aldri prosjekter og rører ikke endret: en lenke er ikke aktivitet,
+  // så et stille prosjekt forblir stille. Returnerer true hvis noe endret seg.
+  window._notaterFraKø = function(id, felt) {
+    const p = prosjekter.find(x => x.id === id);
+    if (!p) return false;
+    const nå = () => JSON.stringify([p.notatSti || null, p.notatVault || null]);
+    const før = nå();
+    if (felt.notatSti) { p.notatSti = felt.notatSti; p.notatVault = felt.notatVault || 'Jobb-hjernen'; }
+    else { delete p.notatSti; delete p.notatVault; }
+    if (nå() === før) return false;
+    lagreProsjekter();
+    oppdaterProsjektTittel();
+    if (typeof _renderOversikt === 'function') _renderOversikt();
+    return true;
+  };
+
   function oppdaterProsjektTittel() {
     const p = hentAktivtProsjekt();
     const el = document.getElementById('prosjektTittel');
@@ -3453,6 +3492,7 @@
       rute.textContent = _alleAktiv() ? '∗' : ((p.navn || '?').trim().charAt(0) || '?');
       rute.style.background = _alleAktiv() ? 'var(--aksent)' : (p.farge || 'var(--aksent)');
     }
+    oppdaterNotatKnapp();
     if (typeof renderRamme === 'function') renderRamme();
   }
 
@@ -3853,7 +3893,8 @@
     soppel: '<polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/>',
     roter:  '<polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>',
     blyant: '<path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>',
-    flagg:  '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>'
+    flagg:  '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/>',
+    bok:    '<path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>'
   };
   function _svgIkon(navn, sz) {
     sz = sz || 12;
@@ -4932,7 +4973,17 @@
       red.title = 'Type, mål og neste steg';
       red.innerHTML = _svgIkon('blyant', 15);
       red.onclick = () => åpneProsjektModal(p.id);
-      hode.append(prikk, navn, red);
+      // Notatene i Obsidian (v6.12), når prosjektet er koblet til en mappe i vaulten.
+      const notatLenke = _notatLenke(p);
+      if (notatLenke) {
+        const not = document.createElement('a');
+        not.className = 'status-rediger';
+        not.href = notatLenke;
+        not.title = 'Notatene i Obsidian';
+        not.setAttribute('aria-label', 'Åpne notatene til ' + p.navn + ' i Obsidian');
+        not.innerHTML = _svgIkon('bok', 15);
+        hode.append(prikk, navn, not, red);
+      } else hode.append(prikk, navn, red);
       k.appendChild(hode);
 
       if (p.maal) {
@@ -12121,6 +12172,10 @@
   //   { type:'slettProsjekt', prosjektId }  (nivå 4) sletter prosjektet, men
   //     bare hvis det er helt tomt (ingen to-dos, milepæler eller leveranser,
   //     verken i skyen eller lokalt). Begge utføres utenfor prosjektsveipene.
+  //   { type:'notater', prosjektId, notatSti?, notatVault? }  (nivå 5) setter
+  //     lenken fra prosjektet til notatmappa i Obsidian-vaulten: notatSti er
+  //     stien til mappas README.md, relativ til vaulten. Uten notatSti fjernes
+  //     lenken. Sendes av vault-synk.mjs. Utføres også utenfor sveipene.
   // `kategori` er kategoriens NAVN i målprosjektet; ukjent navn ignoreres.
   // `under` er en leveranses TITTEL i målprosjektet og gir aktivitetId; ukjent
   // eller flertydig navn gir null (elementet havner ukoblet, aldri feilkoblet).
@@ -12139,10 +12194,11 @@
   // re-kjøring aldri dupliserer.
   // Køens funksjonsnivå. Heves når køen får nye felt eller typer som en eldre
   // app ville feiltolke (v4.90: to-do under milepæl via navn, tid på leveranse;
-  // v5.8: nivå 3, dagsplan; v6.8: nivå 4, prosjekt og slettProsjekt).
+  // v5.8: nivå 3, dagsplan; v6.8: nivå 4, prosjekt og slettProsjekt;
+  // v6.12: nivå 5, notater).
   // Verktøyet merker slike forespørsler med krevNiva, så en gammel fane lar dem
   // ligge til den er oppdatert i stedet for å utføre dem halvveis.
-  const KO_NIVA = 4;
+  const KO_NIVA = 5;
   let _tommerInnboks = false;
   let _innboksPaNytt = false;
 
@@ -12200,6 +12256,21 @@
     return 'endret';
   }
 
+  // Notatlenke fra køen (nivå 5). Stien må være relativ i vaulten: ikke et
+  // skjema (javascript:, https:), ingen ledende / og ingen «..». Gir 'endret',
+  // 'uendret', 'vent' (prosjektet er ikke i lista her ennå) eller 'ugyldig'.
+  function _køNotater(r) {
+    const id = typeof r.prosjektId === 'string' ? r.prosjektId : '';
+    if (!id) return 'ugyldig';
+    if (!((window._getProsjekter && window._getProsjekter()) || []).some(p => p && p.id === id)) return 'vent';
+    const sti = typeof r.notatSti === 'string' ? r.notatSti.trim() : '';
+    const vault = typeof r.notatVault === 'string' ? r.notatVault.trim() : '';
+    if (sti && (sti.length > 300 || /^[a-z][a-z0-9+.-]*:/i.test(sti) || sti.startsWith('/')
+                || sti.split('/').includes('..') || /[\x00-\x1f]/.test(sti))) return 'ugyldig';
+    if (vault && (vault.length > 100 || /[\x00-\x1f\/\\]/.test(vault))) return 'ugyldig';
+    return window._notaterFraKø(id, { notatSti: sti || null, notatVault: vault || null }) ? 'endret' : 'uendret';
+  }
+
   async function _tommInnboks(userId) {
     if (!userId) return;
     if (_tommerInnboks) { _innboksPaNytt = true; return; }   // kø, ikke mist fangster
@@ -12231,7 +12302,7 @@
       innboks.forEach(d => {
         const r = d.data() || {};
         if (r.type === 'dagsplan') { dagsplanForesp.push({ dokId: d.id, r }); return; }
-        if (r.type === 'prosjekt' || r.type === 'slettProsjekt') { prosjektForesp.push({ dokId: d.id, r }); return; }
+        if (r.type === 'prosjekt' || r.type === 'slettProsjekt' || r.type === 'notater') { prosjektForesp.push({ dokId: d.id, r }); return; }
         // Ukjent prosjekt betyr som regel at prosjektlista ikke er hentet ennå
         // (tom lokal kopi, oppstart uten nett). Før gikk forespørselen da til
         // fangstprosjektet, der en oppdater/fullfor ikke fant målet og ble
@@ -12282,15 +12353,17 @@
       // Prosjekter (nivå 4): eldste først. Endringen gjøres i den lokale lista
       // og sendes med _synkProsjektliste, som når du endrer lista i appen.
       // Forespørslene slettes først når lista er synket.
-      let prosjektAntall = 0;
+      let prosjektAntall = 0, notatAntall = 0;
       const prosjektBehandlet = [];
       prosjektForesp.sort((a, b) => String(a.r.opprettet || '').localeCompare(String(b.r.opprettet || '')));
       for (const { dokId, r } of prosjektForesp) {
         if (Number(r.krevNiva || 0) > KO_NIVA) continue;   // fra et nyere verktøy: venter
         try {
-          const utfall = r.type === 'prosjekt' ? _køProsjekt(r, dokId) : await _køSlettProsjekt(userId, r);
+          const utfall = r.type === 'prosjekt' ? _køProsjekt(r, dokId)
+                       : r.type === 'notater'  ? _køNotater(r)
+                       : await _køSlettProsjekt(userId, r);
           if (utfall === 'vent' && erUng(r)) continue;
-          if (utfall === 'endret') prosjektAntall++;
+          if (utfall === 'endret') { if (r.type === 'notater') notatAntall++; else prosjektAntall++; }
           else if (utfall !== 'uendret') console.warn('[INNBOKS] Prosjektforespørsel ikke utført (' + utfall + '), ryddes bort:', dokId);
           prosjektBehandlet.push(dokId);
         } catch (e) {
@@ -12632,11 +12705,12 @@
         catch (e) { /* står igjen, ryddes ved neste tømming (id-ene er idempotente) */ }
       }
 
-      if (lagtTil > 0 || fullfortAntall > 0 || migrert > 0 || oppdatertAntall > 0 || dagsplanAntall > 0 || prosjektAntall > 0) {
+      if (lagtTil > 0 || fullfortAntall > 0 || migrert > 0 || oppdatertAntall > 0 || dagsplanAntall > 0 || prosjektAntall > 0 || notatAntall > 0) {
         _oppdaterAppFraSky();
         if (typeof renderStartside === 'function') renderStartside();
         const deler = [];
         if (prosjektAntall > 0) deler.push(prosjektAntall + (prosjektAntall === 1 ? ' prosjektendring' : ' prosjektendringer'));
+        if (notatAntall > 0)    deler.push(notatAntall + (notatAntall === 1 ? ' notatlenke' : ' notatlenker'));
         if (dagsplanAntall > 0) deler.push(dagsplanAntall === 1 ? 'dagsplan' : dagsplanAntall + ' dagsplaner');
         if (lagtTil > 0)        deler.push(lagtTil + (lagtTil === 1 ? ' ny' : ' nye'));
         if (fullfortAntall > 0) deler.push(fullfortAntall + (fullfortAntall === 1 ? ' fullført' : ' fullførte'));
