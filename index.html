@@ -1943,6 +1943,31 @@
     .tp-merknad[open] > summary::before, .tp-imorgen[open] > summary::before { content: '▾'; }
     .tp-merknad > summary:hover, .tp-imorgen > summary:hover { color: var(--blekk); }
     .tp-merknad > div { white-space: pre-line; font-size: 0.875rem; line-height: 1.5; color: var(--blekk); padding: 0 0 0.5rem; }
+    /* Briefing og forslag fra løytnanten (v6.13) */
+    .tp-briefing { padding: 0 0 0.5rem; font-size: 0.875rem; line-height: 1.5; color: var(--blekk); }
+    .tp-briefing h4 { margin: 0.75rem 0 0.25rem; font: 700 0.6875rem var(--font-mono); letter-spacing: .06em; text-transform: uppercase; color: var(--blå); }
+    .tp-briefing h4:first-child { margin-top: 0.25rem; }
+    .tp-briefing ul { margin: 0 0 0.25rem; padding-left: 1.125rem; }
+    .tp-briefing li { margin: 0.125rem 0; }
+    .tp-briefing p { margin: 0.25rem 0; }
+    .tp-forslag {
+      display: inline-block; margin-left: 0.625rem; padding: 0.0625rem 0.375rem; vertical-align: 0.2em;
+      font: 700 0.625rem var(--font-mono); font-stretch: normal; letter-spacing: .08em; text-transform: uppercase;
+      background: var(--gul); color: var(--blekk); border-radius: var(--hjorne);
+    }
+    .tp-forslag-hint { margin: 0 0 0.5rem; font-family: var(--font-mono); font-size: 0.6875rem; line-height: 1.5; color: var(--dempet); }
+    .briefing-start {
+      margin: 0 0 1.125rem; padding: 0 0.875rem; background: var(--papir-lys); border: var(--ramme);
+      border-radius: var(--hjorne); box-shadow: var(--skygge-liten);
+    }
+    .briefing-start > summary {
+      cursor: pointer; list-style: none; padding: 0.5rem 0; font: 700 0.6875rem var(--font-mono);
+      letter-spacing: .06em; text-transform: uppercase; color: var(--blå);
+    }
+    .briefing-start > summary::-webkit-details-marker { display: none; }
+    .briefing-start > summary::before { content: '▸'; display: inline-block; width: 1.4em; }
+    .briefing-start[open] > summary::before { content: '▾'; }
+    .briefing-start > summary:hover { color: var(--blekk); }
     .imorgen-kort { padding-top: 0.25rem; padding-bottom: 0.25rem; }
     .plan-tom-melding { margin-bottom: 1.875rem; line-height: 1.6; }
     .plan-tom-melding svg { vertical-align: -2px; }
@@ -2500,7 +2525,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.12</div>
+<div class="versjon">Prosjekt-planlegger v6.13</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -6323,6 +6348,9 @@
   // localStorage, så Start viser dem også uten nett. Planen endres i Obsidian
   // og sendes på nytt; her er den bare til visning. Klokkeslettene er
   // veggklokketid der du er, så de vises som de står, uten omregning.
+  // v6.13: planen kan ha en briefing (vises på Start og øverst i Dagens plan)
+  // og være et forslag (morgenoppgaven lager et utkast hver arbeidsdag; det
+  // godkjennes i løytnant-økta, som sender planen på nytt uten forslag-merket).
   const DAGSPLAN_NOKKEL = 'dagsplaner_cache';   // ikke lp_: skal ikke med i sikkerhetskopiene
   let _imorgenÅpen = false, _tpTegnetDato = null;
   function _dagsplaner() { return _parseSafe(_lsLes(DAGSPLAN_NOKKEL), null) || {}; }
@@ -6457,6 +6485,51 @@
     d.querySelector('div').textContent = tekst;
     return d;
   }
+  // Briefingen (v6.13): små overskrifter (###), punkter (- eller *) og vanlige
+  // linjer. Alt bygges med textContent, så teksten kan aldri kjøre som kode.
+  function _lagBriefing(tekst) {
+    const boks = document.createElement('div');
+    boks.className = 'tp-briefing';
+    let liste = null;
+    String(tekst || '').split('\n').forEach(linje => {
+      const l = linje.trim();
+      if (!l) { liste = null; return; }
+      const overskrift = l.match(/^#{1,6}\s+(.+)$/), punkt = l.match(/^[-*•]\s+(.+)$/);
+      if (punkt) {
+        if (!liste) { liste = document.createElement('ul'); boks.appendChild(liste); }
+        const li = document.createElement('li');
+        li.textContent = punkt[1];
+        liste.appendChild(li);
+        return;
+      }
+      liste = null;
+      const el = document.createElement(overskrift ? 'h4' : 'p');
+      el.textContent = overskrift ? overskrift[1] : l;
+      boks.appendChild(el);
+    });
+    return boks;
+  }
+  function _lagBriefingKort(tp) {
+    const kort = document.createElement('div');
+    kort.className = 'plan-kort';
+    kort.innerHTML = '<div class="plan-hode"><span class="plan-tittel">Briefing</span></div>';
+    kort.appendChild(_lagBriefing(tp.briefing));
+    return kort;
+  }
+  // På Start ligger dagens briefing under stripen, åpen til du lukker den.
+  // At den er lukket, huskes for den datoen; neste dags briefing åpner seg igjen.
+  const BRIEFING_LUKKET = 'briefing_lukket';
+  function _lagBriefingStart() {
+    const tp = _dagsplanFor(_datoOm(0));
+    if (!tp || !tp.briefing) return null;
+    const d = document.createElement('details');
+    d.className = 'briefing-start';
+    d.open = _lsLes(BRIEFING_LUKKET) !== tp.dato;
+    d.innerHTML = '<summary>Briefing fra løytnanten</summary>';
+    d.appendChild(_lagBriefing(tp.briefing));
+    d.addEventListener('toggle', () => { if (d.open) _lsFjern(BRIEFING_LUKKET); else _lsSett(BRIEFING_LUKKET, tp.dato); });
+    return d;
+  }
   // Planen for i morgen ligger sammenslått nederst (den lages som regel
   // kvelden før). Åpen/lukket huskes mens appen står åpen.
   function _lagImorgen(plan) {
@@ -6539,10 +6612,11 @@
     const kort = document.createElement('div');
     kort.className = 'plan-kort';
     const t = _tpTall(tp);
-    kort.innerHTML = `<div class="plan-hode"><span class="plan-tittel">Timeplan</span>`
+    kort.innerHTML = `<div class="plan-hode"><span class="plan-tittel">Timeplan${tp.forslag ? '<span class="tp-forslag">Forslag</span>' : ''}</span>`
       + (t.n ? `<span class="plan-telling" data-tp-telling>${_to(t.g)} av ${_to(t.n)} gjort</span></div>`
              + `<div class="plan-stolpe" data-tp-stolpe><span style="width:${Math.round(t.g / t.n * 100)}%"></span></div>`
              : `<span class="plan-telling">${escapeHtml(_tpSpenn(tp))}</span></div>`);
+    if (tp.forslag) kort.insertAdjacentHTML('beforeend', '<div class="tp-forslag-hint">Utkast fra løytnanten. Svar «ok» i dagens økt, eller be om endringer der.</div>');
     kort.appendChild(_lagTimeplan(tp));
     if (tp.merknad) kort.appendChild(_lagTpMerknad(tp.merknad));
     return kort;
@@ -6573,6 +6647,7 @@
       cont.insertAdjacentHTML('beforeend', `<div class="tom-melding plan-tom-melding">Ingen plan for i dag.<br>`
         + `Trykk ${_IKON_PLAN} på en to-do for å legge den i planen. En timeplan med klokkeslett vises her når løytnanten har sendt en.</div>`);
     } else {
+      if (tp && tp.briefing) cont.appendChild(_lagBriefingKort(tp));
       if (tp) cont.appendChild(_lagTimeplanKort(tp));
       if (n) cont.appendChild(_lagPlanTodoKort(plan, isMulti));
       else cont.appendChild(hint(`Ingen to-dos i planen. Trykk ${_IKON_PLAN} på en to-do for å legge den til.`));
@@ -6726,8 +6801,10 @@
     const fd = _hentStartsideData();
     const isMulti = (aktive.length > 1);
     _tpTegnetDato = _datoOm(0);
-    const stripe = _lagPlanStripe(_dagensPlan(fd));
-    if (stripe) planPlass.replaceWith(stripe); else planPlass.remove();
+    const stripe = _lagPlanStripe(_dagensPlan(fd)), briefing = _lagBriefingStart();
+    if (stripe) { planPlass.replaceWith(stripe); if (briefing) stripe.after(briefing); }
+    else if (briefing) planPlass.replaceWith(briefing);
+    else planPlass.remove();
 
     // To-dos som venter på andre har egen seksjon. Planlagt dag teller som
     // frist for perioden (en planlagt dag som er passert, ruller over til i dag).
@@ -12162,7 +12239,8 @@
   //   { type:'migrer', prosjektId, plan }  engangs strukturflytting, se under
   //   { type:'dagsplan', dato, plan?, fjern? }  (nivå 3) timeplan for en dag fra
   //     løytnanten. plan = JSON {arbeidstid, blokker:[{fra,til,hva,prosjekt}],
-  //     merknad}. Lagres i brukere/<uid>/dagsplaner/<dato> og erstatter en
+  //     merknad, briefing?, forslag?} (briefing og forslag: nivå 6, v6.13).
+  //     Lagres i brukere/<uid>/dagsplaner/<dato> og erstatter en
   //     tidligere plan for samme dato (kryss i gjort[] beholdes for blokker med
   //     samme tekst); fjern:true tar planen bort. Hører ikke
   //     til noe prosjekt og utføres derfor utenfor prosjektsveipene.
@@ -12195,10 +12273,10 @@
   // Køens funksjonsnivå. Heves når køen får nye felt eller typer som en eldre
   // app ville feiltolke (v4.90: to-do under milepæl via navn, tid på leveranse;
   // v5.8: nivå 3, dagsplan; v6.8: nivå 4, prosjekt og slettProsjekt;
-  // v6.12: nivå 5, notater).
+  // v6.12: nivå 5, notater; v6.13: nivå 6, briefing og forslag i dagsplanen).
   // Verktøyet merker slike forespørsler med krevNiva, så en gammel fane lar dem
   // ligge til den er oppdatert i stedet for å utføre dem halvveis.
-  const KO_NIVA = 5;
+  const KO_NIVA = 6;
   let _tommerInnboks = false;
   let _innboksPaNytt = false;
 
@@ -12219,6 +12297,7 @@
       .sort((a, b) => a.fra.localeCompare(b.fra));
     if (!blokker.length) return undefined;
     return { dato, blokker, arbeidstid: tekst(p.arbeidstid, 40), merknad: tekst(p.merknad, 2000),
+             briefing: tekst(p.briefing, 4000), forslag: p.forslag === true,
              oppdatert: tekst(r.opprettet, 40) };
   }
 

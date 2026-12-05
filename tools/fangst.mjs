@@ -40,10 +40,21 @@
 //   node fangst.mjs --dagsplan .../areas/dagsplan/2026-10-30.md   send (eller erstatt) planen
 //   node fangst.mjs --dagsplan fil.md --vis                       bare vis hva som leses, send ingenting
 //   node fangst.mjs --dagsplan-fjern 2026-10-30                   ta planen bort fra appen
+//   node fangst.mjs --dagsplan fil.md --forslag                   send som forslag (utkast)
 //   Datoen hentes fra filnavnet (eller --dato). Fila følger malen i
 //   areas/dagsplan/README.md: første tabell med kolonnene Tid | Hva | Prosjekt,
 //   linja «Arbeidstid HH:MM–HH:MM» og seksjonen «## Hvis noe endrer seg».
 //   En ny sending for samme dato erstatter den forrige.
+//   Briefing (kønivå 6, appen v6.13 og nyere): seksjonen «## Briefing» sendes
+//   med og vises på Start. Den går til neste overskrift på nivå 1 eller 2, så
+//   ###-underoverskrifter og punktlister beholdes. Ingen tabeller der. Med
+//   --forslag merkes planen «Forslag» i appen til den sendes på nytt uten.
+//
+// Kvittering: appen lytter på køen og utfører forespørslene i løpet av
+// sekunder når den står åpen. Etter sending venter verktøyet (15 s, eller
+// --vent N) og sier om alt er inne i appen eller fortsatt ligger i køen.
+//   --ikke-vent                       send uten å vente på kvittering
+//   node fangst.mjs --ko              vis hva som ligger i køen og venter på appen
 //
 // Bruk (mange element i én omgang, én innlogging):
 //   node fangst.mjs --fil plan.json
@@ -69,11 +80,16 @@ const arg = process.argv.slice(2);
 let tittel = '', prosjektNavn = '', frist = '', url = '', fullforTittel = '', kategori = '';
 let under = '', notat = '', dato = '', datoTil = '', fil = '', migrerFil = '';
 let somMilepael = false, somAktivitet = false, somResultat = false;
-let dagsplanFil = '', dagsplanFjern = '', bareVis = false;
+let dagsplanFil = '', dagsplanFjern = '', bareVis = false, somForslag = false;
 let nyttProsjekt = '', slettProsjekt = '', pType = '', maal = '', neste = '', sluttdato = '';
 let notatSti = null, fjernNotater = false, vaultNavn = '', prosjektIdArg = '';
+let ventSek = 15, visKo = false;
 for (let i = 0; i < arg.length; i++) {
-  if (arg[i] === '--notater') notatSti = arg[++i] || '';
+  if (arg[i] === '--forslag') somForslag = true;
+  else if (arg[i] === '--ko') visKo = true;
+  else if (arg[i] === '--ikke-vent') ventSek = 0;
+  else if (arg[i] === '--vent') ventSek = Number(arg[++i]);
+  else if (arg[i] === '--notater') notatSti = arg[++i] || '';
   else if (arg[i] === '--prosjekt-id') prosjektIdArg = arg[++i] || '';
   else if (arg[i] === '--fjern-notater') fjernNotater = true;
   else if (arg[i] === '--vault') vaultNavn = arg[++i] || '';
@@ -115,7 +131,18 @@ const ekteDato = s => {
 const gyldigNotatSti = s => typeof s === 'string' && s.length > 0 && s.length <= 300
   && !/^[a-z][a-z0-9+.-]*:/i.test(s) && !s.startsWith('/') && !s.split('/').includes('..') && !/[\x00-\x1f]/.test(s);
 
-if (notatSti !== null || fjernNotater) {
+if (!Number.isFinite(ventSek) || ventSek < 0 || ventSek > 300) {
+  console.error('--vent trenger et antall sekunder mellom 0 og 300.');
+  process.exit(1);
+}
+if (somForslag && !dagsplanFil) {
+  console.error('--forslag hører bare til --dagsplan.');
+  process.exit(1);
+}
+
+if (visKo) {
+  // Bare lesing; håndteres etter innlogging.
+} else if (notatSti !== null || fjernNotater) {
   if (!prosjektNavn && !prosjektIdArg) { console.error('--notater og --fjern-notater krever --prosjekt (eller --prosjekt-id).'); process.exit(1); }
   if (notatSti !== null && fjernNotater) { console.error('Bruk enten --notater eller --fjern-notater.'); process.exit(1); }
   if (notatSti !== null && !gyldigNotatSti(notatSti.trim())) { console.error('Ugyldig sti (relativ i vaulten, f.eks. projects/navn/README.md):', notatSti); process.exit(1); }
@@ -130,7 +157,8 @@ if (notatSti !== null || fjernNotater) {
   console.error('      node fangst.mjs "tittel" --aktivitet|--resultat --dato YYYY-MM-DD [--datoTil D] [--prosjekt N]');
   console.error('      node fangst.mjs --fullfor "tittel" [--milepael] [--prosjekt N]');
   console.error('      node fangst.mjs --fil plan.json   |   --migrer migrasjon.json');
-  console.error('      node fangst.mjs --dagsplan ÅÅÅÅ-MM-DD.md [--vis]   |   --dagsplan-fjern ÅÅÅÅ-MM-DD');
+  console.error('      node fangst.mjs --dagsplan ÅÅÅÅ-MM-DD.md [--forslag] [--vis]   |   --dagsplan-fjern ÅÅÅÅ-MM-DD');
+  console.error('      node fangst.mjs --ko   (hva som venter i køen)   |   [--vent N] [--ikke-vent] på alle sendinger');
   console.error('      node fangst.mjs --nytt-prosjekt "Navn" [--type T] [--maal M] [--neste N] [--sluttdato D]   |   --slett-prosjekt "Navn eller id"');
   console.error('      node fangst.mjs --notater "sti/README.md" --prosjekt N [--vault V]   |   --fjern-notater --prosjekt N');
   process.exit(1);
@@ -192,11 +220,21 @@ function lesDagsplan(tekst, filnavn) {
     for (const l of linjer.slice(start + 1)) { if (/^#{1,6}\s/.test(l)) break; rest.push(rensMd(l)); }
     merknad = rest.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
+  // «## Briefing»: fram til neste overskrift på nivå 1 eller 2, så
+  // ###-underoverskrifter og punktlister blir med (appen viser dem).
+  let briefing = '';
+  const bStart = linjer.findIndex(l => /^#{1,2}\s+briefing\b/i.test(l));
+  if (bStart >= 0) {
+    const rest = [];
+    for (const l of linjer.slice(bStart + 1)) { if (/^#{1,2}\s/.test(l)) break; rest.push(rensMd(l)); }
+    briefing = rest.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
   return {
     dato: datoFraNavn,
     arbeidstid: arbeid ? tid(arbeid[1], arbeid[2]) + '–' + tid(arbeid[3], arbeid[4]) : '',
     blokker: blokker.sort((a, b) => a.fra.localeCompare(b.fra)),
-    merknad
+    merknad,
+    briefing
   };
 }
 
@@ -212,10 +250,12 @@ if (dagsplanFil) {
   }
   const overlapp = dagsplan.blokker.find((b, i) => i && b.fra < dagsplan.blokker[i - 1].til);
   if (overlapp) console.warn('Merk: «' + overlapp.hva + '» starter før blokka foran er ferdig.');
+  if (dagsplan.briefing.length > 4000) console.warn('Merk: briefingen er ' + dagsplan.briefing.length + ' tegn; appen viser de første 4000.');
   if (bareVis) {
-    console.log('Dagsplan ' + dagsplan.dato + (dagsplan.arbeidstid ? ', arbeidstid ' + dagsplan.arbeidstid : '') + ':');
+    console.log('Dagsplan ' + dagsplan.dato + (somForslag ? ' (forslag)' : '') + (dagsplan.arbeidstid ? ', arbeidstid ' + dagsplan.arbeidstid : '') + ':');
     for (const b of dagsplan.blokker) console.log('  ' + b.fra + '–' + b.til + '  ' + b.hva + (b.prosjekt ? '  [' + b.prosjekt + ']' : ''));
     if (dagsplan.merknad) console.log('\nHvis noe endrer seg:\n' + dagsplan.merknad);
+    if (dagsplan.briefing) console.log('\nBriefing:\n' + dagsplan.briefing);
     console.log('\n(--vis: ingenting sendt)');
     process.exit(0);
   }
@@ -342,6 +382,60 @@ const inn = await fetch('https://identitytoolkit.googleapis.com/v1/accounts:sign
 if (!inn.ok) { console.error('Innlogging feilet:', (await inn.text()).slice(0, 300)); process.exit(1); }
 const token = (await inn.json()).idToken;
 
+// ── Kvittering ──────────────────────────────────────────────────────────────
+// Appen sletter en forespørsel når den er utført. Står appen åpen et sted
+// (Mac eller telefon), skjer det i løpet av sekunder; ellers ligger den til
+// appen åpnes. Reglene lar Claude-brukeren lese køen, så vi kan spørre.
+const KO_URL = 'https://firestore.googleapis.com/v1/projects/' + n.projectId
+  + '/databases/(default)/documents/brukere/' + n.eierUid + '/innboks';
+async function iKøen(id) {
+  try {
+    const r = await fetch(KO_URL + '/' + id, { headers: { Authorization: 'Bearer ' + token } });
+    if (r.status === 404) return false;
+    return true;                         // finnes, eller ukjent svar: regn den som ventende
+  } catch (e) { return true; }
+}
+async function kvitter(ider) {
+  ider = ider.filter(Boolean);
+  if (!ider.length) return;
+  if (!ventSek) { console.log('(Sendt uten å vente på kvittering.)'); return; }
+  const slutt = Date.now() + ventSek * 1000;
+  let igjen = ider;
+  for (;;) {
+    const status = await Promise.all(igjen.map(iKøen));
+    igjen = igjen.filter((_, i) => status[i]);
+    if (!igjen.length || Date.now() >= slutt) break;
+    await new Promise(r => setTimeout(r, 1500));
+  }
+  const alle = ider.length > 1 ? ' (alle ' + ider.length + ')' : '';
+  if (!igjen.length) console.log('✓ Inne i appen' + alle + '.');
+  else if (igjen.length === ider.length)
+    console.log('⏳ Ligger fortsatt i køen etter ' + ventSek + ' s' + alle + ': appen er trolig ikke åpen, eller den kjører en eldre versjon. '
+      + 'Utføres neste gang appen er åpen. Sjekk med --ko.');
+  else console.log('⏳ ' + (ider.length - igjen.length) + ' av ' + ider.length + ' er inne i appen; ' + igjen.length + ' ligger fortsatt i køen. Sjekk med --ko.');
+}
+
+// ── Køstatus (--ko) ─────────────────────────────────────────────────────────
+if (visKo) {
+  const r = await fetch(KO_URL + '?pageSize=300', { headers: { Authorization: 'Bearer ' + token } });
+  if (!r.ok) { console.error('Lesing av køen feilet (' + r.status + '):', (await r.text()).slice(0, 200)); process.exit(1); }
+  const dokumenter = (await r.json()).documents || [];
+  if (!dokumenter.length) { console.log('Køen er tom: alt er inne i appen.'); process.exit(0); }
+  const alder = iso => {
+    const min = Math.round((Date.now() - Date.parse(iso)) / 60000);
+    return isNaN(min) ? '' : min < 60 ? min + ' min' : min < 48 * 60 ? Math.round(min / 60) + ' t' : Math.round(min / 1440) + ' døgn';
+  };
+  console.log(dokumenter.length + (dokumenter.length === 1 ? ' forespørsel venter' : ' forespørsler venter') + ' på at appen åpnes:');
+  for (const d of dokumenter) {
+    const f = Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, utpakk(v)]));
+    const hva = f.type || 'fangst', tekst = f.tittel || f.tekst || f.navn || f.dato || f.notatSti || f.malId || '';
+    const niva = Number(f.krevNiva || 0);
+    console.log('  ' + hva + (tekst ? ': ' + String(tekst).slice(0, 80) : '')
+      + (niva > 5 ? ' (krever appen v6.13 eller nyere)' : '') + ', ' + (alder(f.opprettet || d.createTime) || 'ukjent alder'));
+  }
+  process.exit(0);
+}
+
 // Prosjektliste hentes én gang og gjenbrukes for alle oppslag.
 let prosjekterCache = null;
 async function prosjektIdFor(navn) {
@@ -369,7 +463,7 @@ if (nyttProsjekt || slettProsjekt) {
     if (sluttdato) felter.sluttdato = { stringValue: sluttdato };
     if (maal)      felter.maal = { stringValue: maal.trim().slice(0, 400) };
     if (neste)     felter.nesteSteg = { stringValue: neste.trim().slice(0, 200) };
-    melding = 'Prosjektet «' + nyttProsjekt.trim() + '» lagt i køen' + (pType ? ' (' + pType + ')' : '') + ', lages når appen er åpen.';
+    melding = 'Prosjektet «' + nyttProsjekt.trim() + '» lagt i køen' + (pType ? ' (' + pType + ')' : '') + '.';
   } else {
     // Id først, ellers navn blant ALLE prosjekter (også arkiverte): to med
     // samme navn må skilles med id, så feil prosjekt aldri slettes.
@@ -395,6 +489,7 @@ if (nyttProsjekt || slettProsjekt) {
   console.log(melding);
   if (nyttProsjekt && dokId)
     console.log('Et nytt prosjekt får id-en inn_' + dokId + ' (finnes det fra før, beholdes den gamle).');
+  await kvitter([dokId]);
   process.exit(0);
 }
 
@@ -415,31 +510,43 @@ if (notatSti !== null || fjernNotater) {
     felter.notatSti = { stringValue: notatSti.trim() };
     felter.notatVault = { stringValue: vaultNavn || 'Jobb-hjernen' };
   }
-  try { await sendForespørsel(token, felter); }
+  let notatId;
+  try { notatId = await sendForespørsel(token, felter); }
   catch (e) { console.error('Skriving feilet:', e.message); process.exit(1); }
   console.log(notatSti !== null
-    ? 'Notatlenke til «' + notatSti.trim() + '» lagt i køen, vises i appen når den er åpen (v6.12+).'
-    : 'Fjerning av notatlenken lagt i køen, utføres når appen er åpen (v6.12+).');
+    ? 'Notatlenke til «' + notatSti.trim() + '» lagt i køen (appen v6.12+).'
+    : 'Fjerning av notatlenken lagt i køen (appen v6.12+).');
+  await kvitter([notatId]);
   process.exit(0);
 }
 
 // ── Dagsplan ────────────────────────────────────────────────────────────────
-// Krever kønivå 3: en eldre app lar forespørselen ligge til den er oppdatert.
+// Krever kønivå 3, eller 6 med briefing eller forslag: en eldre app lar
+// forespørselen ligge til den er oppdatert, i stedet for å miste det nye.
 if (dagsplan || dagsplanFjern) {
+  const nytt = !!(dagsplan && (dagsplan.briefing || somForslag));
   const felter = {
     kilde: { stringValue: 'claude' },
     opprettet: { stringValue: new Date().toISOString() },
     type: { stringValue: 'dagsplan' },
-    krevNiva: { integerValue: '3' },
+    krevNiva: { integerValue: nytt ? '6' : '3' },
     dato: { stringValue: dagsplan ? dagsplan.dato : dagsplanFjern }
   };
-  if (dagsplan) felter.plan = { stringValue: JSON.stringify({ arbeidstid: dagsplan.arbeidstid, blokker: dagsplan.blokker, merknad: dagsplan.merknad }) };
+  if (dagsplan) {
+    const plan = { arbeidstid: dagsplan.arbeidstid, blokker: dagsplan.blokker, merknad: dagsplan.merknad };
+    if (dagsplan.briefing) plan.briefing = dagsplan.briefing.slice(0, 4000);
+    if (somForslag) plan.forslag = true;
+    felter.plan = { stringValue: JSON.stringify(plan) };
+  }
   else felter.fjern = { booleanValue: true };
-  try { await sendForespørsel(token, felter); }
+  let planId;
+  try { planId = await sendForespørsel(token, felter); }
   catch (e) { console.error('Skriving feilet:', e.message); process.exit(1); }
   console.log(dagsplan
-    ? 'Dagsplan for ' + dagsplan.dato + ' (' + dagsplan.blokker.length + ' blokker) lagt i køen, vises på Start når appen er åpen.'
-    : 'Fjerning av dagsplanen for ' + dagsplanFjern + ' lagt i køen, utføres når appen er åpen.');
+    ? (somForslag ? 'Forslag til dagsplan' : 'Dagsplan') + ' for ' + dagsplan.dato + ' (' + dagsplan.blokker.length + ' blokker'
+      + (dagsplan.briefing ? ', med briefing' : '') + ') lagt i køen.'
+    : 'Fjerning av dagsplanen for ' + dagsplanFjern + ' lagt i køen.');
+  await kvitter([planId]);
   process.exit(0);
 }
 
@@ -473,6 +580,7 @@ if (fil) {
   }
 
   let ok = 0;
+  const sendt = [];
   for (const el of elementer) {
     const pNavn = el.prosjekt || plan.prosjekt || '';
     const pid = pidCache.get(pNavn) || null;
@@ -490,11 +598,11 @@ if (fil) {
         if (el.dato)     f.dato     = { stringValue: el.dato };
         if (el.datoTil)  f.datoTil  = { stringValue: el.datoTil };
         if (el.notat != null) f.notat = { stringValue: String(el.notat).slice(0, 500) };
-        await sendForespørsel(token, f);
+        sendt.push(await sendForespørsel(token, f));
         const endr = [el.nyTittel && 'navn', el.frist && 'frist', el.dato && 'dato'].filter(Boolean).join('+');
         console.log('  ✓ Oppdater ' + el.malType + ' ' + el.malId + ' (' + (endr || 'felt') + ')');
       } else {
-        await sendForespørsel(token, byggFelter(full, pid));
+        sendt.push(await sendForespørsel(token, byggFelter(full, pid)));
         console.log('  ✓ ' + beskriv(full));
       }
       ok++;
@@ -502,7 +610,8 @@ if (fil) {
       console.error('  ✗ ' + (el.type === 'oppdater' ? 'oppdater ' + el.malId : beskriv(full)) + ': ' + e.message);
     }
   }
-  console.log('\n' + ok + ' av ' + elementer.length + ' lagt i køen, utføres når appen er åpen.');
+  console.log('\n' + ok + ' av ' + elementer.length + ' lagt i køen.');
+  await kvitter(sendt);
   process.exit(ok === elementer.length ? 0 : 1);
 }
 
@@ -521,11 +630,13 @@ if (migrerFil) {
     prosjektId: { stringValue: mpid },
     plan: { stringValue: JSON.stringify(plan) }
   };
+  let migrerId;
   try {
-    await sendForespørsel(token, felter);
+    migrerId = await sendForespørsel(token, felter);
   } catch (e) { console.error('Migrering feilet:', e.message); process.exit(1); }
   const nl = Object.keys(plan.leveranser).length, no = Object.keys(plan.oppgaver).length;
-  console.log('Migrasjon lagt i køen for ' + pNavn + ' (' + nl + ' leveranser + ' + no + ' oppgaver flyttes), utføres når appen er åpen.');
+  console.log('Migrasjon lagt i køen for ' + pNavn + ' (' + nl + ' leveranser + ' + no + ' oppgaver flyttes).');
+  await kvitter([migrerId]);
   process.exit(0);
 }
 
@@ -573,10 +684,13 @@ if (fullforTittel) {
   beskrivelseAvHandling = 'To-do «' + tittel.trim() + '» i fangstprosjektet';
 }
 
+let enId;
 try {
-  await sendForespørsel(token, felter);
+  enId = await sendForespørsel(token, felter);
 } catch (e) {
   console.error('Skriving feilet:', e.message);
   process.exit(1);
 }
-console.log(beskrivelseAvHandling + ' lagt i køen, utføres når appen er åpen.');
+console.log(beskrivelseAvHandling + ' lagt i køen.');
+await kvitter([enId]);
+process.exit(0);

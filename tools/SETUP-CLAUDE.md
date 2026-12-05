@@ -20,10 +20,20 @@ Obsidian-vaulten «Jobb-hjernen»:
   node tools/fangst.mjs "Rapport" --oppgave --prosjekt UiA --frist 2026-09-01
   node tools/fangst.mjs --fullfor "Send epost" --prosjekt "MishMash WP4"
   node tools/fangst.mjs --dagsplan ".../areas/dagsplan/2026-10-30.md" [--vis]   # timeplan på Start
+  node tools/fangst.mjs --dagsplan ".../areas/dagsplan/2026-10-30.md" --forslag # som forslag
+  node tools/fangst.mjs --ko                                         # hva ligger i køen?
   ```
   Dagsplanen (kønivå 3, appen v5.8+) lagres i `brukere/<uid>/dagsplaner/<dato>`
   og vises øverst på Start. En ny sending for samme dato erstatter den forrige;
-  `--dagsplan-fjern ÅÅÅÅ-MM-DD` tar den bort.
+  `--dagsplan-fjern ÅÅÅÅ-MM-DD` tar den bort. Har fila en seksjon `## Briefing`,
+  eller sendes den med `--forslag`, er det kønivå 6 (appen v6.13+): briefingen
+  vises på Start og øverst i Dagens plan, og et forslag er merket «Forslag» til
+  planen sendes på nytt uten flagget. Den planlagte oppgaven `morgenbriefing`
+  i Claude-appen gjør dette hver arbeidsdag (se løytnant-instruksen i vaulten).
+- **Kvittering:** etter sending venter `fangst.mjs` opptil 15 s og sjekker om
+  appen har hentet forespørslene: «Inne i appen», eller at de fortsatt ligger
+  i køen (appen er lukket, eller kjører en eldre versjon som ikke kan utføre
+  dem ennå). `--vent N` (0–300 s) endrer ventetiden, `--ikke-vent` hopper over.
 - **Notatlenker (kønivå 5, appen v6.12+):** står det `planlegger: <prosjekt-id>`
   i frontmatteren til en README.md i vaulten, legger `vault-synk.mjs` en
   «notater»-forespørsel i køen når appen ikke kjenner mappa ennå (aldri to like
