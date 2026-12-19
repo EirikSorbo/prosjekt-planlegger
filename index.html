@@ -16,7 +16,9 @@
     try {
       const t = localStorage.getItem('tema');
       if (t) document.documentElement.dataset.tema = t;
-      if (t === 'kontor') document.write('<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap" rel="stylesheet">');
+      if (t === 'kontor' || t === 'lys') document.write('<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..900&display=swap" rel="stylesheet">');
+      // Lys har hvit toppstripe: statuslinja på iPhone må ha mørk tekst.
+      if (t === 'lys') { const sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]'); if (sb) sb.content = 'default'; }
     } catch (e) {}
   </script>
   <script>
@@ -187,6 +189,26 @@
       --ramme: 1px solid #d4d4d8; --hjorne: 6px;
       --tittel-bredde: 100%; --tittel-store: none;
       --font-body: 'Inter', system-ui, sans-serif; --font-ui: 'Inter', system-ui, sans-serif;
+    }
+    /* Lys (v6.14): samme stil som møteplanleggeren (Rallly-preg). Lys toppstripe,
+       myke grå flater, runde hjørner, nesten svarte knapper, grønt bare for
+       ferdig/ok. Det som ikke er variabler (mono-etiketter, store bokstaver,
+       svarte blokker), overstyres sist i stilarket under «Tema Lys». */
+    :root[data-tema="lys"] {
+      --blekk: #18181b; --papir: #f5f5f6; --papir-lys: #ffffff; --sand: #fafafa; --topp: #ffffff;
+      --aksent: #27272a; --aksent-lys: #f1f1f3; --aksent-mid: #d4d4d8;
+      --blå: #2563eb; --gul: #f1f1f3; --laks: #f59e7b; --fare: #dc2626; --dempet: #71717a; --linje: #ececef;
+      --topp-tekst: #3f3f46; --topp-dempet: #71717a; --kant-sterk: #d4d4d8;
+      --plassholder: #a1a1aa; --fare-lys: #fde2e2; --ok: #16a34a;
+      --hover: rgba(24,24,27,.04); --hover-mork: rgba(24,24,27,.05); --hover-lys: rgba(24,24,27,.05); --overlay: rgba(24,24,27,.4);
+      --skygge: 0 1px 2px rgba(24,24,27,.04), 0 2px 8px rgba(24,24,27,.05);
+      --skygge-stor: 0 12px 32px rgba(24,24,27,.14);
+      --skygge-liten: 0 1px 2px rgba(24,24,27,.05);
+      --ramme: 1px solid #e0e0e4; --hjorne: 8px; --r: 12px; --rs: 8px;
+      --tittel-bredde: 100%; --tittel-store: none;
+      --font-body: 'Inter', system-ui, sans-serif; --font-ui: 'Inter', system-ui, sans-serif;
+      --font-mono: 'Inter', system-ui, sans-serif;
+      --flate: #ececef; --grønn-fyll: #22c55e; --nå-gul: #fef3c7; --avatar-bg: #cffafe; --avatar-tekst: #0e7490;
     }
     :root[data-tema="natt"] {
       color-scheme: dark;
@@ -2330,6 +2352,43 @@
     .lager-varsel strong { font-family: var(--font-ui); font-weight: 800; }
     .lager-bruk { font-size: 0.75rem; color: var(--dempet); line-height: 1.5; margin: 0.875rem 0 0; }
     .lager-bruk.nesten-fullt { color: var(--fare); font-weight: 700; }
+
+    /* ── Tema Lys (v6.14) ─────────────────────────────────────────────────
+       Gjelder bare når Lys er valgt. Ligger sist så den vinner. Ingen store
+       bokstaver eller sperret skrift, ingen svarte blokker, lys toppstripe. */
+    :root[data-tema="lys"] body *:not(.logo-rute) { text-transform: none !important; letter-spacing: normal !important; }
+    :root[data-tema="lys"] body > header { border-bottom: 1px solid var(--linje); }
+    :root[data-tema="lys"] .logo,
+    :root[data-tema="lys"] .logo > svg,
+    :root[data-tema="lys"] body > header .fane:hover,
+    :root[data-tema="lys"] body > header .header-knapp:hover { color: var(--blekk); }
+    :root[data-tema="lys"] .logo { font-weight: 700; }
+    :root[data-tema="lys"] body > header .fane { font-weight: 600; }
+    :root[data-tema="lys"] body > header .fane.aktiv { color: var(--blekk); font-weight: 700; }
+    :root[data-tema="lys"] .avatar-knapp { background: var(--avatar-bg); color: var(--avatar-tekst); font-weight: 700; }
+    @media (min-width: 900px) { :root[data-tema="lys"] #sidepanel { border-right: 1px solid var(--linje); } }
+    :root[data-tema="lys"] .sp-lenke.aktiv,
+    :root[data-tema="lys"] .sp-prosjekt.aktiv { background: var(--papir-lys); color: var(--blekk); font-weight: 600; box-shadow: var(--skygge-liten), 0 0 0 1px var(--linje); }
+    :root[data-tema="lys"] .sp-lenke.aktiv .sp-tall,
+    :root[data-tema="lys"] .sp-prosjekt.aktiv .sp-neste { color: var(--dempet); }
+    :root[data-tema="lys"] :is(.sp-gruppe, .side-dato, .gruppe-antall, .felt label, .info-etikett, .popup-tittel,
+      .dato-meny-tittel, .status-etikett, .tema-etikett, .plan-telling, .status-telling) { font-size: 0.8125rem; font-weight: 500; }
+    :root[data-tema="lys"] .side-dato { color: var(--dempet); }
+    :root[data-tema="lys"] .felt label { color: var(--blekk); }
+    :root[data-tema="lys"] :is(.gruppe-navn, .plan-stripe-etikett) {
+      background: var(--flate); color: var(--blekk); font-size: 0.8125rem; font-weight: 600; border-radius: 6px;
+    }
+    /* --gul er grå hover/valgt i Lys; «nå» og varsler beholder en myk gul. */
+    :root[data-tema="lys"] :is(.plan-stripe.naa .plan-stripe-etikett, .tp-rad.naa, .varsel-banner, .venter-merke.purr) { background: var(--nå-gul); }
+    :root[data-tema="lys"] :is(.start-pille.aktiv, .mini-knapp.aktiv) { border-color: var(--aksent-mid); font-weight: 600; }
+    :root[data-tema="lys"] :is(.side-tittel, .maaned-tittel, .plan-tittel, .modal-tittel, .login-tittel, .status-tittel) { font-weight: 700; }
+    :root[data-tema="lys"] .kal-visning-toggle { border: 0; background: var(--flate); padding: 3px; gap: 2px; }
+    :root[data-tema="lys"] .kal-visning-toggle button { border-radius: 6px; font-weight: 600; font-size: 0.8125rem; }
+    :root[data-tema="lys"] .kal-visning-toggle button.aktiv { background: var(--papir-lys); color: var(--blekk); box-shadow: var(--skygge-liten), 0 0 0 1px var(--linje); }
+    :root[data-tema="lys"] .sjekk-rad.ferdig .sjekk-boks { background: var(--grønn-fyll); border-color: var(--grønn-fyll); color: var(--lys); }
+    :root[data-tema="lys"] .angre-toast { box-shadow: var(--skygge-stor); }
+    :root[data-tema="lys"] .felt input:focus, :root[data-tema="lys"] .felt select:focus,
+    :root[data-tema="lys"] .felt textarea:focus { box-shadow: 0 0 0 3px rgba(24,24,27,.08); }
   </style>
 </head>
 <body>
@@ -2525,7 +2584,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.13</div>
+<div class="versjon">Prosjekt-planlegger v6.14</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -4425,7 +4484,7 @@
   })();
 
   // ── Fargetemaer (utkast, v6.0) ──
-  // Fire forslag ved siden av standardutseendet. Valget lagres per enhet
+  // Fem forslag ved siden av standardutseendet (Lys kom i v6.14). Valget lagres per enhet
   // (localStorage «tema», ikke lp_: skal ikke med i sikkerhetskopiene) og
   // settes allerede i <head>, så siden ikke blinker ved oppstart. Fargene i
   // prøvene er bare til knappene og må følge temaene i CSS-en.
@@ -4435,13 +4494,17 @@
     { id: 'skog',   navn: 'Skog',     om: 'Varmt og naturlig, mosegrønt',    farger: ['#f3f0e6', '#1e2a20', '#2f6f47', '#e8c25e'] },
     { id: 'kontor', navn: 'Kontor',   om: 'Nøytralt og luftig, myke kanter', farger: ['#ffffff', '#18181b', '#5b5bd6', '#fde68a'] },
     { id: 'natt',   navn: 'Natt',     om: 'Mørkt, til kveldsbruk',           farger: ['#141518', '#ebe6dd', '#ff7b5c', '#6e6224'] },
+    { id: 'lys',    navn: 'Lys',      om: 'Lyst og rolig, runde hjørner',    farger: ['#ffffff', '#18181b', '#ececef', '#22c55e'] },
   ];
   function _aktivtTema() { try { return _lsLes('tema') || ''; } catch (e) { return ''; } }
   function velgTema(id) {
     try { if (id) _lsSett('tema', id); else _lsFjern('tema'); } catch (e) {}
     if (id) document.documentElement.dataset.tema = id;
     else delete document.documentElement.dataset.tema;
-    if (id === 'kontor' && !document.getElementById('temaFont')) {
+    // Lys har hvit toppstripe: mørk tekst i statuslinja på iPhone (gjelder ved neste åpning).
+    const sb = document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]');
+    if (sb) sb.content = id === 'lys' ? 'default' : 'black-translucent';
+    if ((id === 'kontor' || id === 'lys') && !document.getElementById('temaFont')) {
       const l = document.createElement('link');
       l.id = 'temaFont';
       l.rel = 'stylesheet';
