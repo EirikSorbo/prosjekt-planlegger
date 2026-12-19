@@ -197,9 +197,9 @@
     :root[data-tema="lys"] {
       --blekk: #18181b; --papir: #f5f5f6; --papir-lys: #ffffff; --sand: #fafafa; --topp: #ffffff;
       --aksent: #27272a; --aksent-lys: #f1f1f3; --aksent-mid: #d4d4d8;
-      --blå: #2563eb; --gul: #f1f1f3; --laks: #f59e7b; --fare: #dc2626; --dempet: #71717a; --linje: #ececef;
+      --blå: #2563eb; --gul: #f1f1f3; --laks: #f59e7b; --fare: #ef4444; --dempet: #71717a; --linje: #ececef;
       --topp-tekst: #3f3f46; --topp-dempet: #71717a; --kant-sterk: #d4d4d8;
-      --plassholder: #a1a1aa; --fare-lys: #fde2e2; --ok: #16a34a;
+      --plassholder: #a1a1aa; --fare-lys: #fee2e2; --ok: #16a34a;
       --hover: rgba(24,24,27,.04); --hover-mork: rgba(24,24,27,.05); --hover-lys: rgba(24,24,27,.05); --overlay: rgba(24,24,27,.4);
       --skygge: 0 1px 2px rgba(24,24,27,.04), 0 2px 8px rgba(24,24,27,.05);
       --skygge-stor: 0 12px 32px rgba(24,24,27,.14);
@@ -2387,6 +2387,35 @@
     :root[data-tema="lys"] .kal-visning-toggle button.aktiv { background: var(--papir-lys); color: var(--blekk); box-shadow: var(--skygge-liten), 0 0 0 1px var(--linje); }
     :root[data-tema="lys"] .sjekk-rad.ferdig .sjekk-boks { background: var(--grønn-fyll); border-color: var(--grønn-fyll); color: var(--lys); }
     :root[data-tema="lys"] .angre-toast { box-shadow: var(--skygge-stor); }
+    /* Runde hjørner på alt som er en boks, knapp eller merke (v6.15). Radene i
+       listene har bare en strek under og står uten runding. */
+    :root[data-tema="lys"] :is(.tom-melding, .status-tom, .dato-meny, .dato-meny button, .dato-meny-velg, .dato-meny-velg input,
+      .mini-knapp, .knapp-blokk, .filtrer-knapp, .start-pille, .filter-pill, .kat-oversikt-knapp,
+      .tema-knapp, .valg-rad, .meny-valg, .sok-treff, .info-lenke, .status-rediger, .gj-knapp, .plan-knapp, .status-steg,
+      .ikon-knapp, .info-ikon-knapp, .header-knapp, .nav-knapp, .lukk-knapp, .angre-toast-btn, .todo-hurtig-knapp,
+      .legg-til-knapp, .valgt-dag-header, .dag-seksjon-header, .tidslinje-skala-knapp,
+      .gjenta-dager button, .sjekk-ny, .sjekk-slett, .gruppe-handling, .todo-filter-knapp, .hurtig-todo-rad input,
+      .arkiv-rad, .dags-rad, .kat-oversikt-akt, .kat-oversikt-oppgave, .tp-rad.naa, .fane, .sp-lenke, .sp-prosjekt,
+      .felt input, .felt select, .felt textarea) { border-radius: var(--hjorne); }
+    :root[data-tema="lys"] :is(.plan-kort, .angre-toast, .modal, .modal-innhold, .modal-boks, .dags-panel) { border-radius: var(--r); }
+    :root[data-tema="lys"] :is(.sp-forfalt, .frist-tekst, .frist-forfalt, .frist-idag, .frist-snart, .filter-merke, .venter-merke,
+      .planlagt-merke, .tolk-chip, .resultat-merke, .synk-pille, .offline-pille, .status-mangler, .tilknyttet-chip, .type-badge,
+      .tema-prøve, .varsel-banner) { border-radius: 6px; }
+    :root[data-tema="lys"] :is(.todo-cb:not(.mp), .sjekk-boks, .start-hake:not(.start-hake-mp)) { border-radius: 5px; }
+    /* Harde svarte kanter og forskjøvne skygger fra standardtemaet */
+    :root[data-tema="lys"] .modal { border: var(--ramme); border-radius: var(--r); background: var(--papir-lys); overflow: hidden; }
+    :root[data-tema="lys"] :is(.modal-header, .modal-footer) { border-color: var(--linje); border-width: 1px; }
+    :root[data-tema="lys"] :is(.knapp-blokk, .knapp-primær, .knapp-sek, .legg-til-knapp, .todo-hurtig-knapp):is(:hover, :active) { transform: none; box-shadow: var(--skygge-liten); }
+    :root[data-tema="lys"] :is(.knapp-fare, .knapp-slett) { box-shadow: var(--skygge-liten); }
+    :root[data-tema="lys"] :is(.offline-pille, .toast) { box-shadow: var(--skygge-stor); border-radius: var(--r); }
+    :root[data-tema="lys"] :is(.hurtig-todo-rad input:focus, .dato-meny-velg input) { border: 1px solid var(--ramme-farge, #e0e0e4); box-shadow: 0 0 0 3px rgba(24,24,27,.08); }
+    :root[data-tema="lys"] .dato-meny-velg input:not(:focus) { box-shadow: none; }
+    :root[data-tema="lys"] .steg-hake { border: 1.5px solid var(--aksent-mid); }
+    :root[data-tema="lys"] .venter-merke { border: 1px dashed var(--dempet); }
+    :root[data-tema="lys"] .varsel-banner { border-bottom: 1px solid var(--linje); }
+    :root[data-tema="lys"] .tp-rad.naa { box-shadow: none; }
+    :root[data-tema="lys"] :is(.plan-stolpe, .plan-stolpe > span) { border-radius: 999px; }
+    :root[data-tema="lys"] :is(.filter-pill.filter-pill::before, .start-prosjekt::before, .kat-oversikt-knapp::before, .status-prikk) { border-radius: 50%; }
     :root[data-tema="lys"] .felt input:focus, :root[data-tema="lys"] .felt select:focus,
     :root[data-tema="lys"] .felt textarea:focus { box-shadow: 0 0 0 3px rgba(24,24,27,.08); }
   </style>
@@ -2584,7 +2613,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.14</div>
+<div class="versjon">Prosjekt-planlegger v6.15</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
