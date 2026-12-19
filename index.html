@@ -2415,7 +2415,11 @@
     :root[data-tema="lys"] .varsel-banner { border-bottom: 1px solid var(--linje); }
     :root[data-tema="lys"] .tp-rad.naa { box-shadow: none; }
     :root[data-tema="lys"] :is(.plan-stolpe, .plan-stolpe > span) { border-radius: 999px; }
-    :root[data-tema="lys"] :is(.filter-pill.filter-pill::before, .start-prosjekt::before, .kat-oversikt-knapp::before, .status-prikk) { border-radius: 50%; }
+    /* Fargemerkene for kategori/prosjekt er runde. Pseudo-elementer virker ikke inne i :is(). */
+    :root[data-tema="lys"] .filter-pill.filter-pill::before,
+    :root[data-tema="lys"] .start-prosjekt::before,
+    :root[data-tema="lys"] .kat-oversikt-knapp::before,
+    :root[data-tema="lys"] .status-prikk { border-radius: 50%; }
     :root[data-tema="lys"] .felt input:focus, :root[data-tema="lys"] .felt select:focus,
     :root[data-tema="lys"] .felt textarea:focus { box-shadow: 0 0 0 3px rgba(24,24,27,.08); }
   </style>
@@ -2613,7 +2617,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.15</div>
+<div class="versjon">Prosjekt-planlegger v6.16</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
