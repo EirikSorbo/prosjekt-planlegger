@@ -2325,9 +2325,7 @@
       background: none; border: 2px solid transparent; border-radius: var(--hjorne); color: var(--dempet); cursor: pointer;
     }
     .status-rediger:hover { border-color: var(--blekk); color: var(--blekk); background: var(--gul); }
-    .status-maal { font-size: 0.8125rem; line-height: 1.45; color: var(--blekk); }
     .status-etikett { display: block; font-family: var(--font-mono); font-size: 0.625rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--dempet); margin-bottom: 0.125rem; }
-    .status-steg { font-size: 0.875rem; font-weight: 600; line-height: 1.4; color: var(--blekk); }
     .status-linje { font-family: var(--font-mono); font-size: 0.75rem; color: var(--dempet); line-height: 1.5; }
     .status-linje strong { color: var(--blekk); font-weight: 700; }
     .status-linje.frist { color: var(--blå); font-weight: 700; }
@@ -2341,7 +2339,6 @@
     /* ── Oversikt med faner fra arbeidsoversikten (v6.18, fanestil v6.19) ───
        Én fane per ##-overskrift i notatet. Prosjektene i appen står som kort,
        resten som tekst fra notatet, i en boks som kortene fra vaulten på Start. */
-    .status-merknad { font-size: 0.8125rem; line-height: 1.4; color: var(--dempet); margin-top: -0.25rem; }
     .oversikt-innledning { padding: 0; margin: 0 0 0.875rem; }
     /* Faner på én linje med strek under (v6.19); får de ikke plass, rulles rada sidelengs. */
     .oversikt-faner {
@@ -2382,10 +2379,10 @@
     .plan-modul { margin: 0 0 1.125rem; }
     .plan-modul > .plan-stripe { margin-bottom: 0.75rem; }
     .plan-utfolding > :last-child { margin-bottom: 0; }
-    .status-kort .plan-stolpe { margin: 0.125rem 0 0; }
     .status-frist-rad { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); column-gap: 0.5rem; font-size: 0.8125rem; line-height: 1.4; color: var(--blekk); padding: 0.125rem 0; }
     .status-frist-rad.mp { font-weight: 700; }
     .status-frist-dato { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--dempet); white-space: nowrap; padding-top: 0.0625rem; }
+    .status-frist-dato.over { color: var(--fare); font-weight: 700; }
     .status-lev-merke {
       width: 1.375rem; height: 1.375rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--kat, var(--blekk));
     }
@@ -2400,24 +2397,7 @@
     .pm-type-navn { font-size: 0.875rem; font-weight: 800; color: var(--blekk); }
     .pm-type-om { font-size: 0.75rem; color: var(--dempet); line-height: 1.35; }
 
-    /* ── Neste steg og gjennomgang (v6.11) ── */
-    .steg-blokk { display: flex; flex-direction: column; gap: 0.125rem; }
-    .steg-rad { display: flex; align-items: flex-start; gap: 0.5rem; }
-    .steg-hake {
-      flex-shrink: 0; width: 1rem; height: 1rem; margin-top: 0.125rem; padding: 0; cursor: pointer;
-      border: 2px solid var(--blekk); border-radius: 50%; background: transparent;
-    }
-    .steg-hake:hover { background: var(--gul); }
-    button.status-steg {
-      background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left;
-      font-family: var(--font-body); color: var(--blekk); min-width: 0;
-    }
-    button.status-steg:hover { text-decoration: underline; text-underline-offset: 3px; }
-    .steg-gjort-etikett { margin-top: 0.375rem; }
-    .steg-gjort { display: flex; align-items: baseline; gap: 0.375rem; font-size: 0.75rem; line-height: 1.4; color: var(--dempet); }
-    .steg-gjort svg { flex-shrink: 0; color: var(--ok, var(--dempet)); position: relative; top: 0.0625rem; }
-    .steg-gjort-tekst { flex: 1; min-width: 0; }
-    .steg-gjort-dato { font-family: var(--font-mono); font-size: 0.6875rem; white-space: nowrap; }
+    /* ── Gjennomgang (v6.11) ── */
     .steg-ferdig { margin: 0 0 1rem; }
     .steg-ferdig-rad { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.9375rem; font-weight: 600; color: var(--blekk); }
     .steg-ferdig-rad svg { flex-shrink: 0; color: var(--ok, var(--blekk)); }
@@ -2495,7 +2475,7 @@
        listene har bare en strek under og står uten runding. */
     :root[data-tema="lys"] :is(.tom-melding, .status-tom, .dato-meny, .dato-meny button, .dato-meny-velg, .dato-meny-velg input,
       .mini-knapp, .knapp-blokk, .filtrer-knapp, .start-pille, .filter-pill, .kat-oversikt-knapp,
-      .tema-knapp, .valg-rad, .meny-valg, .sok-treff, .info-lenke, .status-rediger, .gj-knapp, .plan-knapp, .status-steg,
+      .tema-knapp, .valg-rad, .meny-valg, .sok-treff, .info-lenke, .status-rediger, .gj-knapp, .plan-knapp,
       .ikon-knapp, .info-ikon-knapp, .header-knapp, .nav-knapp, .lukk-knapp, .angre-toast-btn, .todo-hurtig-knapp,
       .legg-til-knapp, .valgt-dag-header, .dag-seksjon-header, .tidslinje-skala-knapp,
       .gjenta-dager button, .sjekk-ny, .sjekk-slett, .gruppe-handling, .todo-filter-knapp, .hurtig-todo-rad input,
@@ -2514,7 +2494,6 @@
     :root[data-tema="lys"] :is(.offline-pille, .toast) { box-shadow: var(--skygge-stor); border-radius: var(--r); }
     :root[data-tema="lys"] :is(.hurtig-todo-rad input:focus, .dato-meny-velg input) { border: 1px solid var(--ramme-farge, #e0e0e4); box-shadow: 0 0 0 3px rgba(24,24,27,.08); }
     :root[data-tema="lys"] .dato-meny-velg input:not(:focus) { box-shadow: none; }
-    :root[data-tema="lys"] .steg-hake { border: 1.5px solid var(--aksent-mid); }
     :root[data-tema="lys"] .venter-merke { border: 1px dashed var(--dempet); }
     :root[data-tema="lys"] .varsel-banner { border-bottom: 1px solid var(--linje); }
     :root[data-tema="lys"] .tp-rad.naa { box-shadow: none; }
@@ -2717,7 +2696,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.19</div>
+<div class="versjon">Prosjekt-planlegger v6.20</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -4377,48 +4356,6 @@
     _lagreProsjektFelt(p);
     visAngreToast('Merket som fortsatt riktig', () => _settFeltTilbake(p.id, før));
   }
-  // Neste steg og de siste stegene du har gjort, på kortet under Status.
-  function _stegBlokk(p) {
-    const s = document.createElement('div');
-    s.className = 'steg-blokk';
-    if (p.nesteSteg) {
-      s.insertAdjacentHTML('beforeend', '<span class="status-etikett">Neste steg</span>');
-      const rad = document.createElement('div');
-      rad.className = 'steg-rad';
-      const hake = document.createElement('button');
-      hake.className = 'steg-hake';
-      hake.title = 'Ferdig med dette steget';
-      hake.setAttribute('aria-label', 'Kryss av: ' + p.nesteSteg);
-      hake.onclick = () => åpneStegModal(p.id, true);
-      const tekst = document.createElement('button');
-      tekst.className = 'status-steg';
-      tekst.textContent = p.nesteSteg;
-      tekst.title = 'Endre neste steg';
-      tekst.onclick = () => åpneStegModal(p.id, false);
-      rad.append(hake, tekst);
-      s.appendChild(rad);
-    } else {
-      const b = document.createElement('button');
-      b.className = 'status-mangler';
-      b.textContent = 'Legg til neste steg';
-      b.onclick = () => åpneStegModal(p.id, false);
-      s.appendChild(b);
-    }
-    const gjort = (Array.isArray(p.stegGjort) ? p.stegGjort : []).filter(x => x && x.tekst).slice(-3).reverse();
-    if (gjort.length) {
-      s.insertAdjacentHTML('beforeend', '<span class="status-etikett steg-gjort-etikett">Gjort</span>');
-      gjort.forEach(x => {
-        const r = document.createElement('div');
-        r.className = 'steg-gjort';
-        r.innerHTML = '<svg width="11" height="11" viewBox="0 0 10 10" aria-hidden="true"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>'
-          + `<span class="steg-gjort-tekst">${escapeHtml(x.tekst)}</span>`
-          + (x.dato ? `<span class="steg-gjort-dato">${escapeHtml(_kortDato(x.dato).replace(/^\S+ /, ''))}</span>` : '');
-        s.appendChild(r);
-      });
-    }
-    return s;
-  }
-
   // Listene i panel-kalender (Oversikt, Nærmer seg, Gjennomgang): tegn den som
   // er framme på nytt når dataene endres.
   function _renderOversikt() {
@@ -5237,16 +5174,12 @@
   // Hvor prosjektet står: sluttdato og milepæler (frist), neste steg og sist
   // rørt (langsiktig), de neste fristene (ansvarsområde), og de siste møtene.
   // d er prosjektets data (fra _statusData), merknad en valgfri linje under navnet.
-  function _lagStatusKort(p, d, merknad) {
+  // Prosjektkortet under Oversikt (v6.20): sluttdato, de tre neste to-doene og de
+  // tre nærmeste milepælene, siste møter og en telling. Ikke mål, merknad eller
+  // fremdrift. Det som ikke har noe å vise, vises ikke.
+  function _lagStatusKort(p, d) {
     const iDagStr = _lokalDatoStr();
     const linje = (html, kl) => { const el = document.createElement('div'); el.className = 'status-linje' + (kl ? ' ' + kl : ''); el.innerHTML = html; return el; };
-    const mangler = (tekst, p) => {
-      const b = document.createElement('button');
-      b.className = 'status-mangler';
-      b.textContent = tekst;
-      b.onclick = () => åpneProsjektModal(p.id);
-      return b;
-    };
     const type = prosjektType(p), st = _prosjektStatus(p.id);
     const k = document.createElement('div');
     k.className = 'status-kort';
@@ -5281,72 +5214,42 @@
       hode.append(prikk, navn, not, red);
     } else hode.append(prikk, navn, red);
     k.appendChild(hode);
-    // Teksten ved siden av lenken i arbeidsoversikten (v6.18), f.eks. hvem søknaden er for.
-    if (merknad) {
-      const m = document.createElement('div');
-      m.className = 'status-merknad';
-      m.textContent = merknad;
-      k.appendChild(m);
+
+    if (type === 'frist' && p.sluttdato) {
+      const igjen = _dagerFraIDag(p.sluttdato);
+      k.appendChild(igjen < 0
+        ? linje(`Sluttdatoen ${escapeHtml(_langDato(p.sluttdato))} er passert`, 'over')
+        : linje(`Slutt ${escapeHtml(_langDato(p.sluttdato))} · ${escapeHtml(_tidTil(igjen))}`, 'frist'));
     }
 
-    if (p.maal) {
-      const m = document.createElement('div');
-      m.className = 'status-maal';
-      m.textContent = p.maal;
-      k.appendChild(m);
-    }
-
-    if (type === 'frist') {
-      if (p.sluttdato) {
-        const igjen = _dagerFraIDag(p.sluttdato);
-        k.appendChild(igjen < 0
-          ? linje(`Sluttdatoen ${escapeHtml(_langDato(p.sluttdato))} er passert`, 'over')
-          : linje(`Slutt ${escapeHtml(_langDato(p.sluttdato))} · ${escapeHtml(_tidTil(igjen))}`, 'frist'));
-      } else k.appendChild(mangler('Legg til sluttdato', p));
-      const mp = (d.oppgaver || []).filter(Boolean);
-      if (mp.length) {
-        const nådd = mp.filter(o => o.fullfort).length;
-        const stolpe = document.createElement('div');
-        stolpe.className = 'plan-stolpe';
-        stolpe.innerHTML = `<span style="width:${Math.round(nådd / mp.length * 100)}%"></span>`;
-        k.appendChild(stolpe);
-        k.appendChild(linje(`${nådd} av ${mp.length} milepæler nådd`));
-      }
-      k.appendChild(_stegBlokk(p));
-    }
-
-    if (type === 'langsiktig') {
-      k.appendChild(_stegBlokk(p));
-      const sist = _sistRørt(p);
-      if (sist) {
-        const siden = -_dagerFraIDag(sist);
-        k.appendChild(siden >= _STILLE_DAGER
-          ? linje(`Har ligget stille ${escapeHtml(_tidSiden(siden).replace(/^for /, 'i ').replace(/ siden$/, ''))}`, 'stille')
-          : linje(`Sist rørt ${escapeHtml(_tidSiden(siden))}`));
-      }
-    }
-
-    // Neste milepæl (frist) eller de neste fristene (ansvarsområder).
-    if (type === 'frist' && st.neste) {
-      k.appendChild(linje(`Neste milepæl: <strong>${escapeHtml(st.neste.beskrivelse || '')}</strong> · ${escapeHtml(_langDato(st.neste.frist))}, ${escapeHtml(_tidTil(_dagerFraIDag(st.neste.frist)))}`));
-    }
-    if (type === 'ansvar') {
-      const kommende = [
-        ...(d.oppgaver || []).filter(o => o && !o.fullfort && o.frist && o.frist >= iDagStr).map(o => ({ dato: o.frist, tekst: o.beskrivelse, mp: true })),
-        ...(d.todos || []).filter(t => t && !t.fullfort && t.frist && t.frist >= iDagStr).map(t => ({ dato: t.frist, tekst: t.tittel })),
-      ].sort((a, b) => a.dato.localeCompare(b.dato)).slice(0, 3);
-      if (kommende.length) {
-        const s = document.createElement('div');
-        s.innerHTML = '<span class="status-etikett">Neste frister</span>';
-        kommende.forEach(x => {
-          const r = document.createElement('div');
-          r.className = 'status-frist-rad' + (x.mp ? ' mp' : '');
-          r.innerHTML = `<span class="status-frist-dato">${escapeHtml(_kortDato(x.dato))}</span><span>${escapeHtml(x.tekst || '')}</span>`;
-          s.appendChild(r);
-        });
-        k.appendChild(s);
-      } else k.appendChild(linje('Ingen frister framover'));
-    }
+    // De med frist først, de tidligste først; de uten frist i rekkefølgen i lista.
+    const gyldig = ds => typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ds);
+    const fristFørst = (a, b) => (gyldig(a.frist) ? a.frist : '\uffff').localeCompare(gyldig(b.frist) ? b.frist : '\uffff');
+    const åpneT = (d.todos || []).filter(t => t && !t.fullfort);
+    const åpneM = (d.oppgaver || []).filter(o => o && !o.fullfort);
+    const seksjon = (etikett, rader, tekst) => {
+      if (!rader.length) return;
+      const s = document.createElement('div');
+      const e = document.createElement('span');
+      e.className = 'status-etikett';
+      e.textContent = etikett;
+      s.appendChild(e);
+      rader.forEach(x => {
+        const r = document.createElement('div');
+        r.className = 'status-frist-rad';
+        const dato = document.createElement('span');
+        dato.className = 'status-frist-dato' + (gyldig(x.frist) && x.frist < iDagStr ? ' over' : '');
+        dato.textContent = gyldig(x.frist) ? _kortDato(x.frist) : '';
+        const tx = document.createElement('span');
+        tx.textContent = tekst(x) || '';
+        r.append(dato, tx);
+        s.appendChild(r);
+      });
+      k.appendChild(s);
+    };
+    // Neste steg = de tre neste to-doene du selv skal gjøre (ikke de som venter på andre).
+    seksjon('Neste steg', åpneT.filter(t => !_venter(t)).sort(fristFørst).slice(0, 3), t => t.tittel);
+    seksjon('Milepæler', åpneM.slice().sort(fristFørst).slice(0, 3), o => o.beskrivelse);
 
     // Siste møter fra vaulten (v6.17), som lenker til referatene i Obsidian.
     const moter = _moterFor(p.id).slice(0, 3);
@@ -5367,13 +5270,8 @@
       k.appendChild(s);
     }
 
-    const åpneT = (d.todos || []).filter(t => t && !t.fullfort).length;
-    const åpneM = (d.oppgaver || []).filter(o => o && !o.fullfort).length;
-    const deler = [`${åpneT} ${åpneT === 1 ? 'åpen to-do' : 'åpne to-dos'}`];
-    if (type !== 'frist' || !(d.oppgaver || []).length) deler.push(`${åpneM} ${åpneM === 1 ? 'milepæl' : 'milepæler'}`);
-    k.appendChild(linje(escapeHtml(deler.join(' · ')) + (st.forfalt ? ` · <span class="over">${st.forfalt} forfalt</span>` : '')));
-
-    if (!p.maal) k.appendChild(mangler('Legg til mål', p));
+    const deler = [`${åpneT.length} ${åpneT.length === 1 ? 'åpen to-do' : 'åpne to-dos'}`, `${åpneM.length} ${åpneM.length === 1 ? 'milepæl' : 'milepæler'}`];
+    k.appendChild(linje(escapeHtml(deler.join(' · ')) + (st.forfalt ? ` · <span class="over">${escapeHtml(String(st.forfalt))} forfalt</span>` : '')));
     return k;
   }
 
@@ -5381,8 +5279,8 @@
   // Notatet med `oversikt: true` (arbeidsoversikt.md) kommer gjennom køen som
   // vault/oversikt, i samme form som kortene på Start. Hver ##-overskrift blir
   // en fane; det som står før den første, står over fanene. Et punkt som lenker
-  // til README-en til et aktivt prosjekt (p.notatSti), blir prosjektkortet, med
-  // teksten rundt lenken som merknad. Resten vises som i notatet, med lenker
+  // til README-en til et aktivt prosjekt (p.notatSti), blir prosjektkortet.
+  // Resten vises som i notatet, med lenker
   // som åpner Obsidian. Valgt fane huskes på enheten (oversikt_fane, ikke lp_).
   // Uten notatet vises prosjektkortene etter type, som før v6.18.
   const OVERSIKT_FANE = 'oversikt_fane';
@@ -5403,15 +5301,13 @@
     });
     return { innledning, faner };
   }
-  // Prosjektet et punkt på øverste nivå lenker til, og teksten rundt lenken.
+  // Prosjektet et punkt på øverste nivå lenker til.
   function _punktProsjekt(b, aktive) {
     if (!b || b.t !== 'li' || b.n) return null;
     for (const del of b.d) {
       if (!del || typeof del.s !== 'string') continue;
       const p = aktive.find(x => x.notatSti === del.s);
-      if (!p) continue;
-      const merknad = _blokkTekst(b.d, del).replace(/^[\s,;:–-]+|[\s,;:–-]+$/g, '').replace(/^\((.*)\)$/, '$1').trim();
-      return { p, merknad };
+      if (p) return p;
     }
     return null;
   }
@@ -5473,7 +5369,7 @@
       if (!treff) { grid = null; tekst.push(b); return; }
       tømTekst();
       if (!grid) { grid = document.createElement('div'); grid.className = 'status-grid'; innhold.appendChild(grid); }
-      grid.appendChild(_lagStatusKort(treff.p, data.get(treff.p.id), treff.merknad));
+      grid.appendChild(_lagStatusKort(treff, data.get(treff.id)));
     });
     tømTekst();
     if (!fane.blokker.length) innhold.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingenting under denne overskriften i notatet ennå.</div>');
@@ -5481,7 +5377,7 @@
 
     // Aktive prosjekter som ikke står i notatet, ville ellers vært usynlige her.
     const plassert = new Set();
-    faner.forEach(f => f.blokker.forEach(b => { const tr = _punktProsjekt(b, aktive); if (tr) plassert.add(tr.p.id); }));
+    faner.forEach(f => f.blokker.forEach(b => { const tr = _punktProsjekt(b, aktive); if (tr) plassert.add(tr.id); }));
     const utenfor = aktive.filter(p => !plassert.has(p.id));
     if (utenfor.length) {
       const u = document.createElement('div');
