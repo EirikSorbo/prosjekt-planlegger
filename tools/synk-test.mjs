@@ -102,6 +102,8 @@ function lagEnhet(navn) {
   const fabrikk = new Function('fb', 'localStorage', 'window', 'navigator', 'stubs',
     `const { db, doc, collection, getDoc, getDocFromServer, setDoc, deleteDoc, getDocs, onSnapshot, runTransaction } = fb;
      const { visSynkStatus, _oppdaterAppFraSky, renderAlleLister, renderStartside, oppdaterProsjektTittel, location } = stubs;
+     // Lagringslaget fra v6.11 (_lsSett/_lsLes/_lsFjern) står i hovedskriptet, ikke i modulen.
+     const _lsLes = k => localStorage.getItem(k), _lsSett = (k, v) => localStorage.setItem(k, String(v)), _lsFjern = k => localStorage.removeItem(k);
      ${KODE}
      return { lagreTilSky, _lastProsjektFraSky, _tommInnboks, _adopterSky, _skyDok, _adopterProsjektliste };`);
   const api = fabrikk(fb, localStorage, window, navigator, stubs);

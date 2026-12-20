@@ -49,6 +49,8 @@
 //   med og vises på Start. Den går til neste overskrift på nivå 1 eller 2, så
 //   ###-underoverskrifter og punktlister beholdes. Ingen tabeller der. Med
 //   --forslag merkes planen «Forslag» i appen til den sendes på nytt uten.
+//   Lenker til notater i vaulten ([tekst](../sti.md) eller [[notat]]) gjøres om
+//   til stier fra roten av vaulten, og appen (v6.17) åpner dem i Obsidian.
 //
 // Kvittering: appen lytter på køen og utfører forespørslene i løpet av
 // sekunder når den står åpen. Etter sending venter verktøyet (15 s, eller
@@ -69,7 +71,7 @@
 // ellers unik delstreng. Tvetydig match stopper med kandidatliste.
 
 import { readFileSync, existsSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { dirname, join, posix, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const HER = dirname(fileURLToPath(import.meta.url));
@@ -182,6 +184,38 @@ function rensMd(s) {
     .replace(/\*\*|__|`/g, '')
     .trim();
 }
+// Vaultens rot: nærmeste mappe over fila som har .obsidian. Null utenfor en vault.
+function vaultRot(fil) {
+  let d = dirname(resolve(fil));
+  for (let i = 0; i < 15; i++) {
+    if (existsSync(join(d, '.obsidian'))) return d;
+    const opp = dirname(d);
+    if (opp === d) break;
+    d = opp;
+  }
+  return null;
+}
+// En linje i briefingen (v6.17): lenker til notater i vaulten blir stående, som
+// sti fra roten av vaulten, så appen kan åpne dem i Obsidian. Lenker til nettet
+// blir også stående. Uten vault (mappe null) blir lenkene ren tekst, som før.
+function briefingLinje(l, mappe) {
+  const lenke = (tekst, sti) => '[' + tekst.trim() + '](' + sti.replace(/[ ()]/g, c => encodeURIComponent(c)) + ')';
+  // Vanlige lenker først: en wikilenke som er gjort om, skal ikke løses opp på nytt.
+  return l
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, tekst, href) => {
+      href = href.trim().replace(/^<(.*)>$/, '$1');
+      if (/^https?:\/\//i.test(href)) return '[' + tekst + '](' + href + ')';
+      if (mappe == null || /^[a-z][a-z0-9+.-]*:/i.test(href)) return tekst;
+      let h = href.split('#')[0];
+      try { h = decodeURI(h); } catch { /* står som den er */ }
+      const sti = h.startsWith('/') ? posix.normalize(h.slice(1)) : posix.normalize(posix.join(mappe, h));
+      return !h || sti === '.' || sti.startsWith('..') ? tekst : lenke(tekst, sti);
+    })
+    .replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]/g, (_, mål, alias) =>
+      mappe == null ? (alias || mål) : lenke(alias || mål.split('/').pop(), mål.trim()))
+    .replace(/__|`/g, '')
+    .trim();
+}
 function lesDagsplan(tekst, filnavn) {
   const kropp = tekst.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
   const linjer = kropp.split(/\r?\n/);
@@ -226,7 +260,9 @@ function lesDagsplan(tekst, filnavn) {
   const bStart = linjer.findIndex(l => /^#{1,2}\s+briefing\b/i.test(l));
   if (bStart >= 0) {
     const rest = [];
-    for (const l of linjer.slice(bStart + 1)) { if (/^#{1,2}\s/.test(l)) break; rest.push(rensMd(l)); }
+    const rot = vaultRot(filnavn);
+    const mappe = rot ? (relative(rot, dirname(resolve(filnavn))).split(sep).join('/') || '.') : null;
+    for (const l of linjer.slice(bStart + 1)) { if (/^#{1,2}\s/.test(l)) break; rest.push(briefingLinje(l, mappe)); }
     briefing = rest.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
   return {

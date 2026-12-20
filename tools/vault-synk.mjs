@@ -9,7 +9,9 @@
 // Har en README.md i vaulten `planlegger: <prosjekt-id>` i frontmatteren, og
 // vet ikke appen om den mappa ennå, legges en «notater»-forespørsel i køen,
 // så appen kan vise en knapp til notatene. Ingenting skrives direkte, og en
-// forespørsel som allerede venter i køen sendes ikke på nytt.
+// forespørsel som allerede venter i køen sendes ikke på nytt. Samme vei går
+// innholdet til Start (v6.17): notater med `startside: true` og de siste
+// møtene i hvert koblet prosjekt (se «Vaulten på Start»).
 //
 // Kjøres av launchd hvert kvarter (se no.eiriksorbo.prosjekt-planlegger-synk.plist)
 // og manuelt/av Claude ved behov. Uten nokkel.json avslutter den stille
@@ -18,8 +20,9 @@
 // Bruk:
 //   node vault-synk.mjs            skriv/oppdater filene i vaulten, og send notatlenker
 //   node vault-synk.mjs --json     skriv rådata til stdout i stedet (for Claude)
-//   node vault-synk.mjs --torr     vis hvilke notatlenker som ville blitt sendt; endrer ingenting
-//   node vault-synk.mjs --uten-notater   som vanlig, men uten å sende notatlenker
+//   node vault-synk.mjs --torr     vis hva som ville blitt sendt til appen; endrer ingenting
+//   node vault-synk.mjs --uten-notater   som vanlig, men uten å sende noe til appen
+//   node vault-synk.mjs --vault-json     vis innholdet vaulten gir Start (kort og møter), uten innlogging
 //   node vault-synk.mjs --demo     testdata, skrives til $TMPDIR/prosjekt-planlegger-demo
 //   node vault-synk.mjs --maal DIR overstyr målmappe (sender ikke notatlenker)
 //
@@ -29,7 +32,8 @@
 // status: stale i stedet).
 
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync } from 'node:fs';
-import { basename, dirname, join } from 'node:path';
+import { basename, dirname, join, posix } from 'node:path';
+import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const HER = dirname(fileURLToPath(import.meta.url));
@@ -326,37 +330,67 @@ function merkForeldrelose(maal, gyldigeSlugs) {
 // mappes README.md. Appen får vite om den gjennom køen (type 'notater', kønivå
 // 5) og viser en knapp som åpner README-en i Obsidian.
 
-// Alle README.md i vaulten med planlegger-felt: Map prosjekt-id → sti i vaulten.
-// To README-er med samme id er en feil i vaulten; da sendes ingenting for den.
-function finnKoblinger(vault) {
-  const funnet = new Map(), dobbel = new Set();
+// Frontmatteren i et notat: { fm: teksten mellom ---, kropp: resten }.
+function delNotat(tekst) {
+  const m = tekst.match(/^---\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/);
+  return m ? { fm: m[1], kropp: tekst.slice(m[0].length) } : { fm: '', kropp: tekst };
+}
+// Én verdi fra frontmatteren, uten anførselstegn og kommentar.
+function fmVerdi(fm, navn) {
+  const m = fm.match(new RegExp('^' + navn + ':[ \\t]*(.*)$', 'm'));
+  if (!m) return null;
+  const v = m[1].trim();
+  return /^["']/.test(v) ? v.replace(/^(["'])(.*)\1.*$/, '$2') : v.replace(/\s+#.*$/, '');
+}
+// Taggene, både som [a, b] og som liste med bindestrek.
+function fmTagger(fm) {
+  const m = fm.match(/^tags:[ \t]*\[(.*)\][ \t]*$/m);
+  if (m) return m[1].split(',').map(s => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+  const blokk = fm.match(/^tags:[ \t]*\r?\n((?:[ \t]+-[ \t]*.*(?:\r?\n|$))+)/m);
+  if (blokk) return blokk[1].split(/\r?\n/).map(l => l.replace(/^[ \t]+-[ \t]*/, '').trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+  return [];
+}
+
+// Én runde gjennom vaulten (uten OneNote-importen og malene) som finner:
+// - koblinger: README.md med planlegger-felt, Map prosjekt-id → sti i vaulten.
+//   To README-er med samme id er en feil i vaulten; da sendes ingenting for den.
+// - startkort: notater med `startside: true` (v6.17), som blir kort på Start.
+// - moter: notater med taggen mote (møtereferat), med dato fra filnavnet
+//   (ÅÅÅÅ-MM-DD-…) eller created.
+function skannVault(vault) {
+  const koblinger = new Map(), dobbel = new Set(), startkort = [], moter = [];
   const hopp = rel => rel.split('/').some(d => d.startsWith('.')) || rel === 'sources/onenote' || rel === 'templates';
   const gå = rel => {
     let innhold;
     try { innhold = readdirSync(join(vault, rel), { withFileTypes: true }); } catch { return; }
+    innhold.sort((a, b) => a.name.localeCompare(b.name));
     for (const e of innhold) {
       const sti = rel ? rel + '/' + e.name : e.name;
       if (hopp(sti)) continue;
-      if (e.isDirectory()) gå(sti);
-      else if (e.name === 'README.md' && rel) {
-        let tekst;
-        try { tekst = readFileSync(join(vault, sti), 'utf8'); } catch { continue; }
-        const fm = tekst.match(/^---\r?\n([\s\S]*?)\r?\n---/);
-        const m = fm && fm[1].match(/^planlegger:[ \t]*(.*)$/m);
-        if (!m) continue;
-        let id = m[1].trim();
-        id = /^["']/.test(id) ? id.replace(/^["']|["'].*$/g, '') : id.replace(/\s+#.*$/, '');
-        if (!id) continue;
-        if (funnet.has(id)) dobbel.add(id); else funnet.set(id, sti);
+      if (e.isDirectory()) { gå(sti); continue; }
+      if (!e.name.endsWith('.md')) continue;
+      let tekst;
+      try { tekst = readFileSync(join(vault, sti), 'utf8'); } catch { continue; }
+      const { fm, kropp } = delNotat(tekst);
+      if (!fm) continue;
+      if (e.name === 'README.md' && rel) {
+        const id = fmVerdi(fm, 'planlegger');
+        if (id) { if (koblinger.has(id)) dobbel.add(id); else koblinger.set(id, sti); }
+      }
+      const tittel = fmVerdi(fm, 'title') || e.name.replace(/\.md$/, '');
+      if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'startside') || '')) startkort.push({ sti, tittel, kropp });
+      if (fmTagger(fm).includes('mote')) {
+        const dato = (e.name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || (fmVerdi(fm, 'created') || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(dato)) moter.push({ sti, tittel, dato });
       }
     }
   };
   gå('');
   for (const id of dobbel) {
-    console.log('advarsel: flere README-er har planlegger: ' + id + ' (' + funnet.get(id) + ' m.fl.); sender ingen notatlenke for den');
-    funnet.delete(id);
+    console.log('advarsel: flere README-er har planlegger: ' + id + ' (' + koblinger.get(id) + ' m.fl.); sender ingen notatlenke for den');
+    koblinger.delete(id);
   }
-  return funnet;
+  return { koblinger, startkort, moter };
 }
 
 // Forespørslene som trengs: for hvert prosjekt der appens lenke ikke er den
@@ -391,6 +425,162 @@ async function sendNotatForesporsel(n, token, { p, notatSti }, vaultNavn) {
     felter.notatSti = { stringValue: notatSti };
     felter.notatVault = { stringValue: vaultNavn };
   }
+  const r = await fetch(
+    'https://firestore.googleapis.com/v1/projects/' + n.projectId + '/databases/(default)/documents/brukere/' + n.eierUid + '/innboks',
+    { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ fields: felter }) });
+  if (!r.ok) throw new Error('HTTP ' + r.status + ': ' + (await r.text()).slice(0, 200));
+}
+
+// ── Vaulten på Start (v6.17) ────────────────────────────────────────────────
+// To slags innhold går til appen gjennom køen (type 'vault', kønivå 7) og
+// lagres i brukere/<uid>/vault/<nøkkel>:
+// - kort-<navn>: et notat med `startside: true` i frontmatteren, omgjort til
+//   enkle blokker (overskrifter, punkter, avsnitt) med lenker som stier i
+//   vaulten. Appen bygger obsidian://-lenkene selv.
+// - moter: de fem siste møtereferatene (taggen mote) i mappa til hvert
+//   prosjekt som er koblet med planlegger: i README-en.
+// Bare det som er endret, sendes (sammenlignet med en hash av innholdet), og
+// et kort som ikke lenger finnes, tas bort.
+
+// En lenke i et notat, som sti fra roten av vaulten. Null når den peker ut av vaulten.
+function løsSti(mappe, href) {
+  let h = href.split('#')[0];
+  if (!h) return null;
+  try { h = decodeURI(h); } catch { /* står som den er */ }
+  const sti = h.startsWith('/') ? posix.normalize(h.slice(1)) : posix.normalize(posix.join(mappe, h));
+  return sti === '.' || sti === '..' || sti.startsWith('../') ? null : sti;
+}
+
+// Tekst med lenker og utheving → deler: { x, s?: sti i vaulten, u?: nettadresse, b?, i? }.
+function deler(tekst, mappe) {
+  const ut = [];
+  const re = /\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]+))?\]\]|\[([^\]]+)\]\(([^)]+)\)|\*\*([^*]+)\*\*|(?<![\w*])\*([^*\s](?:[^*]*?[^*\s])?)\*(?![\w*])|(?<!\w)_([^_\s](?:[^_]*?[^_\s])?)_(?!\w)|`([^`]+)`/g;
+  const ren = s => { if (s) ut.push({ x: s }); };
+  let sist = 0, m;
+  while ((m = re.exec(tekst))) {
+    ren(tekst.slice(sist, m.index));
+    if (m[1] != null) {
+      // Wikilenke: Obsidian finner notatet på navnet, så navnet holder som sti.
+      const mål = m[1].trim();
+      ut.push({ x: (m[2] || mål.split('/').pop()).trim(), s: mål });
+    } else if (m[3] != null) {
+      const href = m[4].trim().replace(/^<(.*)>$/, '$1').replace(/\s+["'][^"']*["']$/, '');
+      if (/^https?:\/\//i.test(href)) ut.push({ x: m[3], u: href });
+      else if (/^[a-z][a-z0-9+.-]*:/i.test(href)) ut.push({ x: m[3] });
+      else { const s = løsSti(mappe, href); ut.push(s ? { x: m[3], s } : { x: m[3] }); }
+    } else if (m[5] != null) ut.push({ x: m[5], b: 1 });
+    else if (m[6] != null) ut.push({ x: m[6], i: 1 });
+    else if (m[7] != null) ut.push({ x: m[7], i: 1 });
+    else if (m[8] != null) ut.push({ x: m[8] });
+    sist = re.lastIndex;
+  }
+  ren(tekst.slice(sist));
+  // Ren tekst ved siden av ren tekst slås sammen.
+  return ut.reduce((a, d) => {
+    const f = a[a.length - 1];
+    if (f && Object.keys(f).length === 1 && Object.keys(d).length === 1) f.x += d.x; else a.push(d);
+    return a;
+  }, []);
+}
+
+// Notatets kropp → blokker for kortet. Den første H1 er tittelen og står i
+// kortets hode. Kodeblokker, kommentarer og skillestreker tas ikke med.
+function tilBlokker(kropp, notatSti) {
+  const mappe = posix.dirname(notatSti);
+  const blokker = [];
+  let iKode = false, iKommentar = false, h1Brukt = false;
+  for (const rå of kropp.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(rå)) { iKode = !iKode; continue; }
+    if (iKode) continue;
+    if (iKommentar) { if (/%%|-->/.test(rå)) iKommentar = false; continue; }
+    const t = rå.trim();
+    if (!t) continue;
+    if (/^(%%|<!--)/.test(t)) { if (!/(%%|-->)\s*$/.test(t.slice(2)) ) iKommentar = true; continue; }
+    if (/^(-{3,}|\*{3,}|_{3,})$/.test(t)) continue;
+    let m;
+    if ((m = t.match(/^(#{1,6})\s+(.*)$/))) {
+      if (m[1].length === 1 && !h1Brukt) { h1Brukt = true; continue; }
+      blokker.push({ t: m[1].length <= 2 ? 'h' : 'u', d: deler(m[2], mappe) });
+    } else if ((m = rå.match(/^([ \t]*)(?:[-*+]|\d+[.)])[ \t]+(?:\[[ xX]\][ \t]+)?(.*)$/))) {
+      const bredde = m[1].replace(/\t/g, '    ').length;
+      const b = { t: 'li', d: deler(m[2].trim(), mappe) };
+      if (bredde) b.n = bredde <= 4 ? 1 : 2;
+      blokker.push(b);
+    } else if ((m = t.match(/^\*\*([^*]+)\*\*:?$/))) {
+      blokker.push({ t: 'u', d: deler(m[1], mappe) });   // en linje med bare fet tekst er en underoverskrift
+    } else if (t.startsWith('|')) {
+      if (/^\|?[\s:|-]+\|?$/.test(t)) continue;           // skillelinja i en tabell
+      blokker.push({ t: 'p', d: deler(t.replace(/^\||\|$/g, '').split('|').map(c => c.trim()).filter(Boolean).join(' · '), mappe) });
+    } else {
+      blokker.push({ t: 'p', d: deler(t.replace(/^>\s?(\[![^\]]*\][+-]?\s*)?/, ''), mappe) });
+    }
+  }
+  return blokker.filter(b => b.d.length);
+}
+
+// Det appen skal ha: Map nøkkel → innhold.
+function vaultInnhold(skann, prosjekter, vaultNavn) {
+  const ut = new Map();
+  for (const k of skann.startkort) {
+    const nøkkel = 'kort-' + slug(basename(k.sti, '.md')).slice(0, 60).replace(/-+$/, '');
+    if (ut.has(nøkkel)) { console.log('advarsel: to startkort heter ' + nøkkel + '; ' + k.sti + ' sendes ikke'); continue; }
+    let blokker = tilBlokker(k.kropp, k.sti);
+    while (blokker.length && JSON.stringify(blokker).length > 200000) blokker = blokker.slice(0, Math.floor(blokker.length * 0.8));
+    ut.set(nøkkel, { tittel: k.tittel, sti: k.sti, vault: vaultNavn, blokker });
+  }
+  const kjente = prosjekter ? new Set(prosjekter.map(p => p.id)) : null;
+  const perProsjekt = {};
+  for (const [pid, readme] of [...skann.koblinger].sort((a, b) => a[0].localeCompare(b[0]))) {
+    if (kjente && !kjente.has(pid)) continue;
+    const mappe = posix.dirname(readme) + '/';
+    // Bare møter som har vært (planlagte møter har også taggen mote).
+    const liste = skann.moter.filter(m => m.sti.startsWith(mappe) && m.dato <= iDag())
+      .sort((a, b) => b.dato.localeCompare(a.dato) || a.sti.localeCompare(b.sti))
+      .slice(0, 5).map(({ tittel, sti, dato }) => ({ tittel, sti, dato }));
+    if (liste.length) perProsjekt[pid] = liste;
+  }
+  ut.set('moter', { vault: vaultNavn, prosjekter: perProsjekt });
+  return ut;
+}
+
+const hashAv = tekst => createHash('sha256').update(tekst).digest('hex').slice(0, 16);
+
+// Forespørslene som trengs: innhold der appen har en annen hash enn vi har nå,
+// og fjerning av det appen har som ikke lenger finnes. Det som allerede venter
+// i køen, teller som appens.
+function vaultForesporsler(onsket, iSkyen, innboks) {
+  const ut = [];
+  const ventende = nøkkel => innboks
+    .filter(r => r && r.type === 'vault' && r.nokkel === nøkkel)
+    .sort((a, b) => String(a.opprettet || '').localeCompare(String(b.opprettet || '')))
+    .pop();
+  const iAppen = nøkkel => {
+    const v = ventende(nøkkel);
+    if (v) return v.fjern === true ? null : (v.hash || '?');
+    const d = iSkyen.find(x => x.id === nøkkel);
+    return d ? (d.hash || '?') : null;
+  };
+  for (const [nøkkel, innhold] of onsket) {
+    const json = JSON.stringify(innhold), hash = hashAv(json);
+    if (iAppen(nøkkel) !== hash) ut.push({ nøkkel, innhold: json, hash });
+  }
+  const finnes = new Set([...iSkyen.map(d => d.id), ...innboks.filter(r => r && r.type === 'vault').map(r => r.nokkel)]);
+  for (const nøkkel of finnes)
+    if (typeof nøkkel === 'string' && !onsket.has(nøkkel) && iAppen(nøkkel) !== null) ut.push({ nøkkel, fjern: true });
+  return ut;
+}
+
+async function sendVaultForesporsel(n, token, f) {
+  const felter = {
+    kilde: { stringValue: 'vault-synk' },
+    opprettet: { stringValue: new Date().toISOString() },
+    type: { stringValue: 'vault' },
+    krevNiva: { integerValue: '7' },
+    nokkel: { stringValue: f.nøkkel }
+  };
+  if (f.fjern) felter.fjern = { booleanValue: true };
+  else { felter.innhold = { stringValue: f.innhold }; felter.hash = { stringValue: f.hash }; }
   const r = await fetch(
     'https://firestore.googleapis.com/v1/projects/' + n.projectId + '/databases/(default)/documents/brukere/' + n.eierUid + '/innboks',
     { method: 'POST', headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
@@ -434,6 +624,14 @@ async function hentAlt() {
   return { prosjekter, dataPerPid, innboks, fangstProsjekt: bruker.fangstProsjekt || null, n, token };
 }
 
+// --vault-json: vis innholdet vaulten ville gitt Start, uten å logge inn
+// (møtene for alle koblede prosjekter, også dem appen ikke har).
+if (arg.includes('--vault-json')) {
+  const innhold = vaultInnhold(skannVault(VAULT), null, basename(VAULT));
+  await new Promise(ferdig => process.stdout.write(JSON.stringify(Object.fromEntries(innhold), null, 2) + '\n', ferdig));
+  process.exit(0);
+}
+
 const { prosjekter, dataPerPid, innboks, fangstProsjekt, n, token } = await hentAlt();
 
 if (SOM_JSON) {
@@ -446,13 +644,26 @@ if (SOM_JSON) {
   process.exit(0);
 }
 
-// Notatlenker: bare mot den ekte vaulten, ikke for demo eller annen målmappe.
+// Notatlenker og innholdet til Start: bare mot den ekte vaulten, ikke for
+// demo eller annen målmappe.
 const VAULT_NAVN = basename(VAULT);
 const sendNotater = !DEMO && !UTEN_NOTATER && MAAL === STANDARD_MAAL;
-const notatPlan = sendNotater || TORR ? notatForesporsler(prosjekter, innboks, finnKoblinger(VAULT), VAULT_NAVN) : [];
+const skann = sendNotater || TORR ? skannVault(VAULT) : null;
+const notatPlan = skann ? notatForesporsler(prosjekter, innboks, skann.koblinger, VAULT_NAVN) : [];
+let vaultPlan = [];
+if (skann) {
+  try {
+    const iSkyen = await listSamling(n, token, 'brukere/' + n.eierUid + '/vault');
+    vaultPlan = vaultForesporsler(vaultInnhold(skann, prosjekter, VAULT_NAVN), iSkyen, innboks);
+  } catch (e) {
+    console.log('innholdet til Start ble ikke sjekket: ' + e.message);
+  }
+}
 if (TORR) {
   console.log(notatPlan.length ? 'Notatlenker som ville blitt sendt (--torr, ingenting sendt):' : 'Ingen notatlenker å sende.');
   for (const { p, notatSti } of notatPlan) console.log('  ' + p.navn + ' (' + p.id + ') → ' + (notatSti || '(fjern lenken)'));
+  console.log(vaultPlan.length ? 'Innhold til Start som ville blitt sendt:' : 'Ikke noe nytt innhold til Start.');
+  for (const f of vaultPlan) console.log('  ' + f.nøkkel + (f.fjern ? ' (fjernes)' : ' (' + f.innhold.length + ' tegn)'));
   process.exit(0);
 }
 
@@ -481,6 +692,14 @@ if (sendNotater) {
       console.log('notatlenke lagt i køen: ' + f.p.navn + ' → ' + (f.notatSti || '(fjernet)'));
     } catch (e) {
       console.log('notatlenke for ' + f.p.navn + ' feilet: ' + e.message);
+    }
+  }
+  for (const f of vaultPlan) {
+    try {
+      await sendVaultForesporsel(n, token, f);
+      console.log('til Start lagt i køen: ' + f.nøkkel + (f.fjern ? ' (fjernes)' : ''));
+    } catch (e) {
+      console.log('til Start, ' + f.nøkkel + ', feilet: ' + e.message);
     }
   }
 }
