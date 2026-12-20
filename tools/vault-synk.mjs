@@ -343,20 +343,23 @@ function fmVerdi(fm, navn) {
   const v = m[1].trim();
   return /^["']/.test(v) ? v.replace(/^(["'])(.*)\1.*$/, '$2') : v.replace(/\s+#.*$/, '');
 }
-// Taggene, både som [a, b] og som liste med bindestrek.
-function fmTagger(fm) {
-  const m = fm.match(/^tags:[ \t]*\[(.*)\][ \t]*$/m);
+// En liste fra frontmatteren, både som [a, b] og som liste med bindestrek.
+function fmListe(fm, navn) {
+  const m = fm.match(new RegExp('^' + navn + ':[ \\t]*\\[(.*)\\][ \\t]*$', 'm'));
   if (m) return m[1].split(',').map(s => s.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
-  const blokk = fm.match(/^tags:[ \t]*\r?\n((?:[ \t]+-[ \t]*.*(?:\r?\n|$))+)/m);
+  const blokk = fm.match(new RegExp('^' + navn + ':[ \\t]*\\r?\\n((?:[ \\t]+-[ \\t]*.*(?:\\r?\\n|$))+)', 'm'));
   if (blokk) return blokk[1].split(/\r?\n/).map(l => l.replace(/^[ \t]+-[ \t]*/, '').trim().replace(/^["']|["']$/g, '')).filter(Boolean);
-  return [];
+  const en = fmVerdi(fm, navn);
+  return en ? [en] : [];
 }
+const fmTagger = fm => fmListe(fm, 'tags');
 
 // Én runde gjennom vaulten (uten OneNote-importen og malene) som finner:
 // - koblinger: README.md med planlegger-felt, Map prosjekt-id → sti i vaulten.
 //   To README-er med samme id er en feil i vaulten; da sendes ingenting for den.
 // - startkort: notater med `startside: true` (v6.17), som blir kort på Start.
 // - oversikt: notatet med `oversikt: true` (v6.18), som blir fanene under Oversikt.
+//   Overskriftene i `oversikt-uten: [..]` blir ikke faner (v6.19).
 // - moter: notater med taggen mote (møtereferat), med dato fra filnavnet
 //   (ÅÅÅÅ-MM-DD-…) eller created.
 function skannVault(vault) {
@@ -381,7 +384,7 @@ function skannVault(vault) {
       }
       const tittel = fmVerdi(fm, 'title') || e.name.replace(/\.md$/, '');
       if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'startside') || '')) startkort.push({ sti, tittel, kropp });
-      if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'oversikt') || '')) oversikt.push({ sti, tittel, kropp });
+      if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'oversikt') || '')) oversikt.push({ sti, tittel, kropp, uten: fmListe(fm, 'oversikt-uten') });
       if (fmTagger(fm).includes('mote')) {
         const dato = (e.name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || (fmVerdi(fm, 'created') || '').slice(0, 10);
         if (/^\d{4}-\d{2}-\d{2}$/.test(dato)) moter.push({ sti, tittel, dato });
@@ -539,7 +542,13 @@ function vaultInnhold(skann, prosjekter, vaultNavn) {
   if (skann.oversikt.length) {
     const [o, ...ekstra] = skann.oversikt;
     for (const e of ekstra) console.log('advarsel: flere notater har oversikt: true; ' + e.sti + ' sendes ikke (bruker ' + o.sti + ')');
-    let blokker = tilBlokker(o.kropp, o.sti);
+    // Seksjonene i oversikt-uten (v6.19) står i notatet, men blir ikke faner i appen.
+    const uten = new Set(o.uten.map(s => s.toLowerCase()));
+    let hopp = false;
+    let blokker = tilBlokker(o.kropp, o.sti).filter(b => {
+      if (b.t === 'h') hopp = uten.has(b.d.map(x => x.x).join('').trim().toLowerCase());
+      return !hopp;
+    });
     while (blokker.length && JSON.stringify(blokker).length > 200000) blokker = blokker.slice(0, Math.floor(blokker.length * 0.8));
     ut.set('oversikt', { tittel: o.tittel, sti: o.sti, vault: vaultNavn, blokker });
   }

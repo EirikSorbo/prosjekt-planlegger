@@ -2338,16 +2338,28 @@
       font-family: var(--font-mono); font-size: 0.75rem; color: var(--dempet); text-decoration: underline; text-underline-offset: 3px;
     }
     .status-mangler:hover { color: var(--blekk); }
-    /* ── Oversikt med faner fra arbeidsoversikten (v6.18) ──────────────────
+    /* ── Oversikt med faner fra arbeidsoversikten (v6.18, fanestil v6.19) ───
        Én fane per ##-overskrift i notatet. Prosjektene i appen står som kort,
        resten som tekst fra notatet, i en boks som kortene fra vaulten på Start. */
     .status-merknad { font-size: 0.8125rem; line-height: 1.4; color: var(--dempet); margin-top: -0.25rem; }
     .oversikt-innledning { padding: 0; margin: 0 0 0.875rem; }
-    .oversikt-faner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0 0 1.125rem; }
-    .oversikt-antall { font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700; color: var(--dempet); }
-    .start-pille.aktiv .oversikt-antall { color: var(--blekk); }
+    /* Faner på én linje med strek under (v6.19); får de ikke plass, rulles rada sidelengs. */
+    .oversikt-faner {
+      display: flex; flex-wrap: nowrap; align-items: stretch; margin: 0 0 1.25rem;
+      overflow-x: auto; scrollbar-width: none; box-shadow: inset 0 -2px 0 var(--linje);
+    }
+    .oversikt-faner::-webkit-scrollbar { display: none; }
+    .oversikt-fane-knapp {
+      flex-shrink: 0; display: inline-flex; align-items: center; padding: 0.625rem 0.625rem 0.5rem;
+      background: none; border: 0; border-bottom: 3px solid transparent; cursor: pointer; white-space: nowrap;
+      font-family: var(--font-ui); font-weight: 600; font-size: 0.875rem; color: var(--dempet); transition: color .15s, border-color .15s;
+    }
+    .oversikt-fane-knapp:first-child { padding-left: 0.25rem; }
+    .oversikt-fane-knapp:hover { color: var(--blekk); }
+    .oversikt-fane-knapp.aktiv { color: var(--blekk); border-bottom-color: var(--aksent); }
+    .oversikt-fane-knapp:focus-visible { outline: 2px solid var(--aksent); outline-offset: -2px; }
     .oversikt-apne {
-      margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+      margin-left: auto; align-self: center; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
       color: var(--dempet); border: 2px solid transparent; border-radius: var(--hjorne);
     }
     .oversikt-apne:hover { color: var(--blekk); border-color: var(--blekk); background: var(--gul); }
@@ -2363,11 +2375,6 @@
     .rull-kant.mer-venstre.mer-hoyre {
       -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
       mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
-    }
-    @media (max-width: 600px) {
-      .oversikt-faner { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
-      .oversikt-faner::-webkit-scrollbar { display: none; }
-      .oversikt-faner .start-pille { flex-shrink: 0; white-space: nowrap; }
     }
     /* Dagens plan foldet ut på Start (v6.18) */
     .plan-stripe > svg { transition: transform .15s; }
@@ -2710,7 +2717,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.18</div>
+<div class="versjon">Prosjekt-planlegger v6.19</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -5426,7 +5433,7 @@
       cont.appendChild(inn);
     }
 
-    // Fanene, med antall punkter, og en lenke som åpner notatet i Obsidian.
+    // Fanene, og en lenke som åpner notatet i Obsidian. Uten tall (v6.19), så de får plass på én linje.
     const valgt = _lsLes(OVERSIKT_FANE);
     const fane = faner.find(f => f.navn === valgt) || faner[0];
     const rad = document.createElement('div');
@@ -5435,17 +5442,10 @@
     rad.addEventListener('scroll', () => _rullKant(rad), { passive: true });
     faner.forEach(f => {
       const b = document.createElement('button');
-      b.className = 'start-pille' + (f === fane ? ' aktiv' : '');
+      b.className = 'oversikt-fane-knapp' + (f === fane ? ' aktiv' : '');
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', f === fane ? 'true' : 'false');
       b.textContent = f.navn;
-      const n = f.blokker.filter(x => x.t === 'li' && !x.n).length;
-      if (n) {
-        const s = document.createElement('span');
-        s.className = 'oversikt-antall';
-        s.textContent = n;
-        b.appendChild(s);
-      }
       b.onclick = () => { _lsSett(OVERSIKT_FANE, f.navn); renderStatus(); };
       rad.appendChild(b);
     });
@@ -5460,7 +5460,7 @@
       rad.appendChild(a);
     }
     cont.appendChild(rad);
-    _rullFram(rad, rad.querySelector('.start-pille.aktiv'));
+    _rullFram(rad, rad.querySelector('.oversikt-fane-knapp.aktiv'));
 
     // Fanen: prosjektkort i rutenett, tekst fra notatet mellom dem, i notatets rekkefølge.
     const innhold = document.createElement('div');
