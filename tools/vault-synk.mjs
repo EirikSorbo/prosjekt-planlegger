@@ -11,7 +11,8 @@
 // så appen kan vise en knapp til notatene. Ingenting skrives direkte, og en
 // forespørsel som allerede venter i køen sendes ikke på nytt. Samme vei går
 // innholdet til Start (v6.17): notater med `startside: true` og de siste
-// møtene i hvert koblet prosjekt (se «Vaulten på Start»).
+// møtene i hvert koblet prosjekt (se «Vaulten på Start»), og fra v6.18
+// arbeidsoversikten til Oversikt (notatet med `oversikt: true`).
 //
 // Kjøres av launchd hvert kvarter (se no.eiriksorbo.prosjekt-planlegger-synk.plist)
 // og manuelt/av Claude ved behov. Uten nokkel.json avslutter den stille
@@ -22,7 +23,7 @@
 //   node vault-synk.mjs --json     skriv rådata til stdout i stedet (for Claude)
 //   node vault-synk.mjs --torr     vis hva som ville blitt sendt til appen; endrer ingenting
 //   node vault-synk.mjs --uten-notater   som vanlig, men uten å sende noe til appen
-//   node vault-synk.mjs --vault-json     vis innholdet vaulten gir Start (kort og møter), uten innlogging
+//   node vault-synk.mjs --vault-json     vis innholdet vaulten gir appen (kort, møter, oversikt), uten innlogging
 //   node vault-synk.mjs --demo     testdata, skrives til $TMPDIR/prosjekt-planlegger-demo
 //   node vault-synk.mjs --maal DIR overstyr målmappe (sender ikke notatlenker)
 //
@@ -355,10 +356,11 @@ function fmTagger(fm) {
 // - koblinger: README.md med planlegger-felt, Map prosjekt-id → sti i vaulten.
 //   To README-er med samme id er en feil i vaulten; da sendes ingenting for den.
 // - startkort: notater med `startside: true` (v6.17), som blir kort på Start.
+// - oversikt: notatet med `oversikt: true` (v6.18), som blir fanene under Oversikt.
 // - moter: notater med taggen mote (møtereferat), med dato fra filnavnet
 //   (ÅÅÅÅ-MM-DD-…) eller created.
 function skannVault(vault) {
-  const koblinger = new Map(), dobbel = new Set(), startkort = [], moter = [];
+  const koblinger = new Map(), dobbel = new Set(), startkort = [], moter = [], oversikt = [];
   const hopp = rel => rel.split('/').some(d => d.startsWith('.')) || rel === 'sources/onenote' || rel === 'templates';
   const gå = rel => {
     let innhold;
@@ -379,6 +381,7 @@ function skannVault(vault) {
       }
       const tittel = fmVerdi(fm, 'title') || e.name.replace(/\.md$/, '');
       if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'startside') || '')) startkort.push({ sti, tittel, kropp });
+      if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'oversikt') || '')) oversikt.push({ sti, tittel, kropp });
       if (fmTagger(fm).includes('mote')) {
         const dato = (e.name.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || (fmVerdi(fm, 'created') || '').slice(0, 10);
         if (/^\d{4}-\d{2}-\d{2}$/.test(dato)) moter.push({ sti, tittel, dato });
@@ -390,7 +393,7 @@ function skannVault(vault) {
     console.log('advarsel: flere README-er har planlegger: ' + id + ' (' + koblinger.get(id) + ' m.fl.); sender ingen notatlenke for den');
     koblinger.delete(id);
   }
-  return { koblinger, startkort, moter };
+  return { koblinger, startkort, moter, oversikt };
 }
 
 // Forespørslene som trengs: for hvert prosjekt der appens lenke ikke er den
@@ -433,13 +436,16 @@ async function sendNotatForesporsel(n, token, { p, notatSti }, vaultNavn) {
 }
 
 // ── Vaulten på Start (v6.17) ────────────────────────────────────────────────
-// To slags innhold går til appen gjennom køen (type 'vault', kønivå 7) og
+// Tre slags innhold går til appen gjennom køen (type 'vault', kønivå 7 og 8) og
 // lagres i brukere/<uid>/vault/<nøkkel>:
 // - kort-<navn>: et notat med `startside: true` i frontmatteren, omgjort til
 //   enkle blokker (overskrifter, punkter, avsnitt) med lenker som stier i
 //   vaulten. Appen bygger obsidian://-lenkene selv.
 // - moter: de fem siste møtereferatene (taggen mote) i mappa til hvert
 //   prosjekt som er koblet med planlegger: i README-en.
+// - oversikt (v6.18, kønivå 8): notatet med `oversikt: true`, i samme form som
+//   et kort. Hver ##-overskrift blir en fane under Oversikt, og et punkt som
+//   lenker til README-en til et prosjekt i appen, blir prosjektkortet.
 // Bare det som er endret, sendes (sammenlignet med en hash av innholdet), og
 // et kort som ikke lenger finnes, tas bort.
 
@@ -529,6 +535,14 @@ function vaultInnhold(skann, prosjekter, vaultNavn) {
     while (blokker.length && JSON.stringify(blokker).length > 200000) blokker = blokker.slice(0, Math.floor(blokker.length * 0.8));
     ut.set(nøkkel, { tittel: k.tittel, sti: k.sti, vault: vaultNavn, blokker });
   }
+  // Bare ett notat kan være Oversikt; finnes flere, brukes det første (sortert på sti).
+  if (skann.oversikt.length) {
+    const [o, ...ekstra] = skann.oversikt;
+    for (const e of ekstra) console.log('advarsel: flere notater har oversikt: true; ' + e.sti + ' sendes ikke (bruker ' + o.sti + ')');
+    let blokker = tilBlokker(o.kropp, o.sti);
+    while (blokker.length && JSON.stringify(blokker).length > 200000) blokker = blokker.slice(0, Math.floor(blokker.length * 0.8));
+    ut.set('oversikt', { tittel: o.tittel, sti: o.sti, vault: vaultNavn, blokker });
+  }
   const kjente = prosjekter ? new Set(prosjekter.map(p => p.id)) : null;
   const perProsjekt = {};
   for (const [pid, readme] of [...skann.koblinger].sort((a, b) => a[0].localeCompare(b[0]))) {
@@ -576,7 +590,8 @@ async function sendVaultForesporsel(n, token, f) {
     kilde: { stringValue: 'vault-synk' },
     opprettet: { stringValue: new Date().toISOString() },
     type: { stringValue: 'vault' },
-    krevNiva: { integerValue: '7' },
+    // Oversikt kom i v6.18 (kønivå 8): en eldre app kjenner ikke nøkkelen og lar den vente.
+    krevNiva: { integerValue: f.nøkkel === 'oversikt' ? '8' : '7' },
     nokkel: { stringValue: f.nøkkel }
   };
   if (f.fjern) felter.fjern = { booleanValue: true };
@@ -662,7 +677,7 @@ if (skann) {
 if (TORR) {
   console.log(notatPlan.length ? 'Notatlenker som ville blitt sendt (--torr, ingenting sendt):' : 'Ingen notatlenker å sende.');
   for (const { p, notatSti } of notatPlan) console.log('  ' + p.navn + ' (' + p.id + ') → ' + (notatSti || '(fjern lenken)'));
-  console.log(vaultPlan.length ? 'Innhold til Start som ville blitt sendt:' : 'Ikke noe nytt innhold til Start.');
+  console.log(vaultPlan.length ? 'Innhold til appen som ville blitt sendt:' : 'Ikke noe nytt innhold til appen.');
   for (const f of vaultPlan) console.log('  ' + f.nøkkel + (f.fjern ? ' (fjernes)' : ' (' + f.innhold.length + ' tegn)'));
   process.exit(0);
 }
@@ -697,7 +712,7 @@ if (sendNotater) {
   for (const f of vaultPlan) {
     try {
       await sendVaultForesporsel(n, token, f);
-      console.log('til Start lagt i køen: ' + f.nøkkel + (f.fjern ? ' (fjernes)' : ''));
+      console.log('til appen lagt i køen: ' + f.nøkkel + (f.fjern ? ' (fjernes)' : ''));
     } catch (e) {
       console.log('til Start, ' + f.nøkkel + ', feilet: ' + e.message);
     }

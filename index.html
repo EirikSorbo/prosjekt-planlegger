@@ -2051,7 +2051,7 @@
     .imorgen-kort { padding-top: 0.25rem; padding-bottom: 0.25rem; }
     .plan-tom-melding { margin-bottom: 1.875rem; line-height: 1.6; }
     .plan-tom-melding svg { vertical-align: -2px; }
-    /* Stripen på Start som fører til Dagens plan (v6.1) */
+    /* Stripen på Start, som foldes ut til hele dagens plan (v6.1, utfolding fra v6.18) */
     .plan-stripe {
       display: flex; align-items: center; gap: 0.75rem; width: 100%; margin: 0 0 1.125rem; padding: 0 0.875rem 0 0; text-align: left;
       background: var(--papir-lys); border: var(--ramme); border-radius: var(--hjorne); box-shadow: var(--skygge-liten);
@@ -2200,11 +2200,11 @@
     .felt-rad input[type="date"] { flex: 0 0 9.375rem; }
     /* Smal skjerm: tittelen får hele linja, merkene legger seg under den. */
     @media (max-width: 899px) {
-      .plan-rad, #startInnhold .todo-kort, #kalender-status-view .todo-kort, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) { flex-wrap: wrap; row-gap: 0.375rem; }
+      .plan-rad, #startInnhold .todo-kort, #kalender-naermer-view .todo-kort, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) { flex-wrap: wrap; row-gap: 0.375rem; }
       .plan-rad .start-tekst, #startInnhold .todo-kort .start-tekst,
-      #kalender-status-view .todo-kort .start-tekst, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) .start-tekst { flex: 1 1 calc(100% - 2.5rem); white-space: normal; }
+      #kalender-naermer-view .todo-kort .start-tekst, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) .start-tekst { flex: 1 1 calc(100% - 2.5rem); white-space: normal; }
       .plan-rad .start-tekst + *, #startInnhold .todo-kort .start-tekst + *,
-      #kalender-status-view .todo-kort .start-tekst + *, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) .start-tekst + * { margin-left: 2.25rem; }
+      #kalender-naermer-view .todo-kort .start-tekst + *, #kalender-gjennomgang-view .todo-kort:not(.gj-rad) .start-tekst + * { margin-left: 2.25rem; }
       /* Smal skjerm: boksen til venstre, tid, tekst og prosjekt stablet ved siden av. */
       .tp-rad { grid-template-columns: 1.375rem minmax(0, 1fr); row-gap: 0.1875rem; column-gap: 0.75rem; }
       .tp-hake { grid-row: 1; align-self: start; margin-top: 1px; }
@@ -2298,8 +2298,8 @@
     .tema-om { font-size: 0.6875rem; color: var(--dempet); line-height: 1.3; }
 
     /* ── Prosjekttyper og Status (v6.7) ─────────────────────────────────────
-       Sidepanelet grupperer prosjektene etter type. Status under Oversikt:
-       «Nærmer seg» (fire uker) og ett kort per prosjekt, gruppert etter type. */
+       Sidepanelet grupperer prosjektene etter type. Prosjektkortene står under
+       Oversikt (i fanene fra v6.18), «Nærmer seg» under Tidslinjer. */
     .sp-type { margin-top: 0.875rem; font-size: 0.6875rem; }
     .sp-neste.stille { color: var(--varsel); }
     .status-band { margin: 0 0 2rem; }
@@ -2338,6 +2338,43 @@
       font-family: var(--font-mono); font-size: 0.75rem; color: var(--dempet); text-decoration: underline; text-underline-offset: 3px;
     }
     .status-mangler:hover { color: var(--blekk); }
+    /* ── Oversikt med faner fra arbeidsoversikten (v6.18) ──────────────────
+       Én fane per ##-overskrift i notatet. Prosjektene i appen står som kort,
+       resten som tekst fra notatet, i en boks som kortene fra vaulten på Start. */
+    .status-merknad { font-size: 0.8125rem; line-height: 1.4; color: var(--dempet); margin-top: -0.25rem; }
+    .oversikt-innledning { padding: 0; margin: 0 0 0.875rem; }
+    .oversikt-faner { display: flex; flex-wrap: wrap; align-items: center; gap: 0.375rem; margin: 0 0 1.125rem; }
+    .oversikt-antall { font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700; color: var(--dempet); }
+    .start-pille.aktiv .oversikt-antall { color: var(--blekk); }
+    .oversikt-apne {
+      margin-left: auto; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; width: 2rem; height: 2rem;
+      color: var(--dempet); border: 2px solid transparent; border-radius: var(--hjorne);
+    }
+    .oversikt-apne:hover { color: var(--blekk); border-color: var(--blekk); background: var(--gul); }
+    .oversikt-fane > .status-grid { margin: 0 0 1rem; }
+    .oversikt-fane > .vault-innhold {
+      margin: 0 0 1rem; padding: 0.625rem 0.875rem; background: var(--papir-lys); border: var(--ramme);
+      border-radius: var(--hjorne); box-shadow: var(--skygge-liten);
+    }
+    .oversikt-utenfor { font-size: 0.8125rem; line-height: 1.5; color: var(--dempet); margin: 0 0 1rem; }
+    .oversikt-fot { padding: 0; }
+    .rull-kant.mer-hoyre { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 2.5rem), transparent); }
+    .rull-kant.mer-venstre { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 2.5rem), transparent); }
+    .rull-kant.mer-venstre.mer-hoyre {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+      mask-image: linear-gradient(to right, transparent, #000 2.5rem, #000 calc(100% - 2.5rem), transparent);
+    }
+    @media (max-width: 600px) {
+      .oversikt-faner { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+      .oversikt-faner::-webkit-scrollbar { display: none; }
+      .oversikt-faner .start-pille { flex-shrink: 0; white-space: nowrap; }
+    }
+    /* Dagens plan foldet ut på Start (v6.18) */
+    .plan-stripe > svg { transition: transform .15s; }
+    .plan-stripe.apen > svg { transform: rotate(90deg); }
+    .plan-modul { margin: 0 0 1.125rem; }
+    .plan-modul > .plan-stripe { margin-bottom: 0.75rem; }
+    .plan-utfolding > :last-child { margin-bottom: 0; }
     .status-kort .plan-stolpe { margin: 0.125rem 0 0; }
     .status-frist-rad { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); column-gap: 0.5rem; font-size: 0.8125rem; line-height: 1.4; color: var(--blekk); padding: 0.125rem 0; }
     .status-frist-rad.mp { font-weight: 700; }
@@ -2513,13 +2550,14 @@
     <svg width="10" height="10" viewBox="0 0 10 10" style="opacity:0.5;flex-shrink:0;"><path d="M2 3.5L5 6.5L8 3.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
     <div id="prosjektMeny" class="popup-boks meny-boks" style="display:none;"></div>
   </div>
-  <nav class="faner">
-    <button class="fane aktiv" data-fane="start" onclick="byttFane('start', this)">Start</button>
-    <button class="fane" data-fane="plan" onclick="byttFane('plan', this)">Plan</button>
-    <button class="fane" data-fane="todo" onclick="byttFane('todo', this)">To do</button>
-    <button class="fane" data-fane="oppgaver" onclick="byttFane('oppgaver', this)">Milepæler</button>
-    <button class="fane" data-fane="liste" onclick="byttFane('liste', this)">Leveranser</button>
-    <button class="fane" data-fane="kalender" onclick="byttFane('kalender', this)">Oversikt</button>
+  <nav class="faner rull-kant" onscroll="_rullKant(this)">
+    <button class="fane aktiv" data-fane="start" onclick="gåTilDel('start')">Start</button>
+    <button class="fane" data-fane="todo" onclick="gåTilDel('todo')">To do</button>
+    <button class="fane" data-fane="oppgaver" onclick="gåTilDel('oppgaver')">Milepæler</button>
+    <button class="fane" data-fane="liste" onclick="gåTilDel('liste')">Leveranser</button>
+    <button class="fane" data-fane="kalender" onclick="gåTilDel('kalender')">Oversikt</button>
+    <button class="fane" data-fane="tidslinjer" onclick="gåTilDel('tidslinjer')">Tidslinjer</button>
+    <button class="fane" data-fane="gjennomgang" onclick="gåTilDel('gjennomgang')">Gjennomgang</button>
   </nav>
   <div class="header-handlinger">
     <span id="dagerIgjenBadge" style="display:none;font-family:var(--font-ui);font-weight:600;font-size:0.6875rem;color:var(--dempet);letter-spacing:0.3px;white-space:nowrap;opacity:0.7;"></span>
@@ -2569,12 +2607,6 @@
     <div id="startInnhold"></div>
   </div>
 
-  <!-- Dagens plan -->
-  <div id="panel-plan" class="panel">
-    <div class="side-hode" id="sideHode-plan"></div>
-    <div id="planInnhold"></div>
-  </div>
-
   <!-- To do -->
   <div id="panel-todo" class="panel">
     <div class="side-hode" id="sideHode-todo"></div>
@@ -2603,14 +2635,15 @@
       <div class="maaned-tittel" id="maanedTittel"></div>
       <button class="nav-knapp" id="nesteKnapp" onclick="nesteManad()">&#8250;</button>
     </div>
-    <div class="kal-visning-toggle">
-      <button id="toggleStatus"    class="kal-toggle-knapp aktiv" onclick="byttKalVisning('status')">Status</button>
-      <button id="toggleGjennomgang" class="kal-toggle-knapp"     onclick="byttKalVisning('gjennomgang')">Gjennomgang</button>
+    <!-- Bare under Tidslinjer (v6.18); Oversikt har fanene fra arbeidsoversikten. -->
+    <div class="kal-visning-toggle" id="kalToggle" style="display:none;">
       <button id="toggleTidslinje" class="kal-toggle-knapp"       onclick="byttKalVisning('tidslinje')">Tidslinje</button>
       <button id="toggleMaaned"    class="kal-toggle-knapp"       onclick="byttKalVisning('maaned')">Måned</button>
       <button id="toggleUke"       class="kal-toggle-knapp"       onclick="byttKalVisning('uke')">Uke</button>
+      <button id="toggleNaermer"   class="kal-toggle-knapp"       onclick="byttKalVisning('naermer')">Nærmer seg</button>
     </div>
     <div id="kalender-status-view"></div>
+    <div id="kalender-naermer-view" style="display:none;"></div>
     <div id="kalender-gjennomgang-view" style="display:none;"></div>
     <div id="kalender-tidslinje-view" style="display:none;">
       <div class="tidslinje-skala" id="tidslinjeSkalaRad">
@@ -2677,7 +2710,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.17</div>
+<div class="versjon">Prosjekt-planlegger v6.18</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -4140,11 +4173,11 @@
   // står fanene i toppstripen.
   const _SIDEHODER = {
     start:    { tittel: () => _hilsen() },
-    plan:     { tittel: () => 'Slik blir dagen.' },
     todo:     { tittel: () => 'Ting som skal skje.' },
     oppgaver: { tittel: () => 'Tilstander å nå.' },
     liste:    { tittel: () => 'Det som skal leveres.' },
-    kalender: { tittel: () => 'Hele bildet.' },
+    // Oversikt, Tidslinjer og Gjennomgang deler panelet (v6.18).
+    kalender: { tittel: () => ({ tidslinjer: 'Tiden framover.', gjennomgang: 'Det som trenger et blikk.' })[_kalDel()] || 'Hele bildet.' },
   };
   function _hilsen() {
     const t = new Date().getHours();
@@ -4164,10 +4197,7 @@
     const sd = _hentStartsideData();
     const forfalt = sd.todos.filter(t => !t.fullfort && t.frist && t.frist < iDagStr && !_venter(t)).length
                   + sd.oppgaver.filter(o => !o.fullfort && o.frist && o.frist < iDagStr).length;
-    // Dagens plan: det som gjenstår av timeplanen og to-do-ene i planen (null uten plan).
-    const dp = _dagensPlan(sd), tp = _dagsplanFor(iDagStr), tpT = tp ? _tpTall(tp) : null;
-    const plan = (tp || dp.åpne.length || dp.gjort.length) ? (tpT ? tpT.n - tpT.g : 0) + dp.åpne.length : null;
-    return { todo: åpneTodos.length, mp: åpneMp.length, lev: kommende.length, forfalt, plan };
+    return { todo: åpneTodos.length, mp: åpneMp.length, lev: kommende.length, forfalt };
   }
   const _to = n => String(n).padStart(2, '0');
 
@@ -4180,7 +4210,6 @@
     const d = new Date();
     const dato = UKEDAGER[d.getDay()] + ' ' + d.getDate() + '. ' + MAANEDER[d.getMonth()] + ' ' + d.getFullYear();
     const telling = fane === 'start' ? (tall.forfalt ? _to(tall.forfalt) + ' forfalt' : _to(tall.todo) + ' åpne')
-                  : fane === 'plan' ? (tall.plan != null ? _to(tall.plan) + ' igjen' : '')
                   : fane === 'todo' ? _to(tall.todo) + ' åpne'
                   : fane === 'oppgaver' ? _to(tall.mp) + ' åpne'
                   : fane === 'liste' ? _to(tall.lev) + ' kommende' : '';
@@ -4383,10 +4412,12 @@
     return s;
   }
 
-  // Oversikt viser Status eller Gjennomgang: tegn den som er framme på nytt.
+  // Listene i panel-kalender (Oversikt, Nærmer seg, Gjennomgang): tegn den som
+  // er framme på nytt når dataene endres.
   function _renderOversikt() {
     if (_aktivFane() !== 'kalender') return;
     if (kalVisning === 'status') renderStatus();
+    else if (kalVisning === 'naermer') renderNaermer();
     else if (kalVisning === 'gjennomgang') renderGjennomgang();
   }
 
@@ -4524,10 +4555,12 @@
     const tall = _rammeTall();
     const pil = '<svg class="sp-pil" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg>';
     const gj = _gjennomgang().antall;
-    const lenker = [['start', 'Start', null], ['plan', 'Dagens plan', tall.plan], ['todo', 'To do', tall.todo], ['oppgaver', 'Milepæler', tall.mp],
-                    ['liste', 'Leveranser', tall.lev], ['kalender', 'Oversikt', null], ['gjennomgang', 'Gjennomgang', gj || null]];
-    // Gjennomgangen er en visning under Oversikt, men har egen lenke.
-    const aktivLenke = fane === 'kalender' && kalVisning === 'gjennomgang' ? 'gjennomgang' : fane;
+    // Dagens plan står på Start (v6.18); Tidslinjer og Gjennomgang er egne deler
+    // av samme panel som Oversikt, med egne lenker.
+    const lenker = [['start', 'Start', null], ['todo', 'To do', tall.todo], ['oppgaver', 'Milepæler', tall.mp],
+                    ['liste', 'Leveranser', tall.lev], ['kalender', 'Oversikt', null], ['tidslinjer', 'Tidslinjer', null],
+                    ['gjennomgang', 'Gjennomgang', gj || null]];
+    const aktivLenke = _aktivDel();
     let html = '<div class="sp-gruppe">Ditt rom</div>';
     lenker.forEach(([id, navn, n]) => {
       html += `<button class="sp-lenke${id === aktivLenke ? ' aktiv' : ''}" data-fane="${id}"><span>${navn}</span>`
@@ -4574,9 +4607,7 @@
       if (h) { e.stopPropagation(); åpneStegModal(h.dataset.steg, true); return; }
       const b = e.target.closest('button');
       if (!b) return;
-      if (b.dataset.fane === 'gjennomgang') { byttKalVisning('gjennomgang'); byttFane('kalender'); }
-      else if (b.dataset.fane === 'kalender' && kalVisning === 'gjennomgang') { byttKalVisning('status'); byttFane('kalender'); }
-      else if (b.dataset.fane) byttFane(b.dataset.fane);
+      if (b.dataset.fane) gåTilDel(b.dataset.fane);
       else if (b.dataset.nytt) visNyttProsjektDialog();
       else if (b.dataset.prosjekt === 'alle') settAlleModus(true);
       else if (b.dataset.prosjekt) {
@@ -4688,7 +4719,6 @@
     renderTodos();
     const aktiv = document.querySelector('.panel.aktiv')?.id;
     if (aktiv === 'panel-oppgaver') renderOppgaver();
-    if (aktiv === 'panel-plan')     renderPlanside();
     if (aktiv === 'panel-liste')    renderListe();
     if (aktiv === 'panel-kalender' && kalVisning === 'maaned' && valgtDato) renderValgtDag(valgtDato);
     if (aktiv === 'panel-kalender') _renderOversikt();
@@ -4949,30 +4979,79 @@
   }
 
   function byttFane(id, el) {
+    // Dagens plan ble en del av Start i v6.18: gamle veier dit folder den ut der.
+    if (id === 'plan') { _lsSett(PLAN_APEN, '1'); id = 'start'; }
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('aktiv'));
-    document.querySelectorAll('.fane').forEach(f => f.classList.remove('aktiv'));
     document.getElementById('panel-' + id).classList.add('aktiv');
-    // Fanen finnes via data-fane, så sidepanelet og søkeknappen kan bytte uten
-    // å ha fane-elementet for hånd.
-    const fEl = document.querySelector('.fane[data-fane="' + id + '"]') || el;
-    if (fEl) fEl.classList.add('aktiv');
+    _merkFane();
     window.scrollTo(0, 0);
     if (id === 'start')    renderStartside();
-    if (id === 'plan')     renderPlanside();
     if (id === 'todo')     renderTodos();
-    if (id === 'kalender') {
-      if (kalVisning === 'status')         renderStatus();
-      else if (kalVisning === 'gjennomgang') renderGjennomgang();
-      else if (kalVisning === 'tidslinje') renderTidslinje();
-      else if (kalVisning === 'uke')       renderUke();
-      else                                 renderKalender();
-    }
+    if (id === 'kalender') _tegnKalVisning();
     if (id === 'liste')    renderListe();
     if (id === 'oppgaver') renderOppgaver();
     renderRamme();
   }
 
-  let kalVisning = 'status'; // 'status' | 'gjennomgang' | 'tidslinje' | 'maaned' | 'uke' (status fra v6.7, gjennomgang fra v6.11)
+  // ── Oversikt, Tidslinjer og Gjennomgang (v6.18) ──
+  // Tre deler i sidepanelet, men ett panel (panel-kalender). Delen følger av
+  // visningen: status er Oversikt (fanene fra arbeidsoversikten), gjennomgang
+  // er Gjennomgang, og resten er Tidslinjer. Den siste tidsvisningen huskes
+  // på enheten (tidslinjer_visning, ikke lp_).
+  const TIDSVISNINGER = ['tidslinje', 'maaned', 'uke', 'naermer'];
+  const TIDSVISNING = 'tidslinjer_visning';
+  function _kalDel() {
+    return kalVisning === 'status' ? 'kalender' : kalVisning === 'gjennomgang' ? 'gjennomgang' : 'tidslinjer';
+  }
+  // Delen som er framme: en fane, eller en av de tre delene i panel-kalender.
+  function _aktivDel() {
+    const fane = _aktivFane();
+    return fane === 'kalender' ? _kalDel() : fane;
+  }
+  function _merkFane() {
+    const del = _aktivDel();
+    document.querySelectorAll('.fane').forEach(f => f.classList.toggle('aktiv', f.dataset.fane === del));
+    const nav = document.querySelector('body > header .faner');
+    _rullFram(nav, nav && nav.querySelector('.fane.aktiv'));
+  }
+  // Rader som rulles sidelengs på mobil (fanene øverst, fanene under Oversikt):
+  // det valgte rulles fram, og kanten tones ut der det finnes mer (v6.18).
+  function _rullKant(n) {
+    if (!n) return;
+    n.classList.toggle('mer-hoyre', n.scrollLeft + n.clientWidth < n.scrollWidth - 2);
+    n.classList.toggle('mer-venstre', n.scrollLeft > 2);
+  }
+  function _rullFram(n, el) {
+    if (!n) return;
+    if (el && n.scrollWidth > n.clientWidth) {
+      // Midt i rada, så det ikke havner i den uttonede kanten (nettleseren stopper ved endene).
+      const r = el.getBoundingClientRect(), nr = n.getBoundingClientRect();
+      n.scrollLeft += r.left - nr.left - (nr.width - r.width) / 2;
+    }
+    _rullKant(n);
+  }
+  window.addEventListener('resize', () => document.querySelectorAll('.rull-kant').forEach(_rullKant));
+  requestAnimationFrame(() => _rullKant(document.querySelector('body > header .faner')));
+  // Sidepanelet, fanene på mobil og tastene går hit.
+  function gåTilDel(del) {
+    if (del === 'kalender' || del === 'gjennomgang' || del === 'tidslinjer') {
+      const sist = _lsLes(TIDSVISNING);
+      _settKalVisning(del === 'kalender' ? 'status' : del === 'gjennomgang' ? 'gjennomgang'
+        : TIDSVISNINGER.includes(sist) ? sist : 'tidslinje');
+      byttFane('kalender');
+    } else byttFane(del);
+  }
+  // Tegn visningen som er valgt under panel-kalender.
+  function _tegnKalVisning() {
+    if (kalVisning === 'status')           renderStatus();
+    else if (kalVisning === 'gjennomgang') renderGjennomgang();
+    else if (kalVisning === 'naermer')     renderNaermer();
+    else if (kalVisning === 'tidslinje')   renderTidslinje();
+    else if (kalVisning === 'uke')         renderUke();
+    else                                   renderKalender();
+  }
+
+  let kalVisning = 'status'; // 'status' | 'gjennomgang' | 'tidslinje' | 'maaned' | 'uke' | 'naermer' (status fra v6.7, gjennomgang fra v6.11, naermer fra v6.18)
   let ukeOffset  = 0; // uker relativt til i dag
   let tidslinjeMnd = null; // null = ikke initialisert; settes til korteste zoom på første render
   let _tidslinjeZoomInit = false;   // true etter at tidslinjeMnd er satt til prosjektets korteste zoom
@@ -4993,59 +5072,65 @@
     };
   }
 
-  function byttKalVisning(visning) {
+  // Bytt visning uten å tegne (gåTilDel tegner via byttFane).
+  function _settKalVisning(visning) {
     kalVisning = visning;
+    if (TIDSVISNINGER.includes(visning)) _lsSett(TIDSVISNING, visning);
     document.getElementById('kalender-status-view').style.display    = visning === 'status'    ? '' : 'none';
+    document.getElementById('kalender-naermer-view').style.display   = visning === 'naermer'   ? '' : 'none';
     document.getElementById('kalender-gjennomgang-view').style.display = visning === 'gjennomgang' ? '' : 'none';
     document.getElementById('kalender-maaned-view').style.display    = visning === 'maaned'    ? '' : 'none';
     document.getElementById('kalender-uke-view').style.display       = visning === 'uke'       ? '' : 'none';
     document.getElementById('kalender-tidslinje-view').style.display = visning === 'tidslinje' ? '' : 'none';
-    // Status og Gjennomgang har ingen måned å bla i.
-    const utenMåned = visning === 'status' || visning === 'gjennomgang';
+    // Bare tidsvisningene har knapperad, og bare Tidslinje, Måned og Uke har en måned å bla i.
+    document.getElementById('kalToggle').style.display = TIDSVISNINGER.includes(visning) ? '' : 'none';
+    const utenMåned = !['tidslinje', 'maaned', 'uke'].includes(visning);
     document.getElementById('kalenderNav').style.display             = utenMåned ? 'none' : '';
     if (utenMåned) document.getElementById('valgtDagPanel').classList.remove('vis');
-    document.getElementById('toggleStatus').classList.toggle('aktiv',    visning === 'status');
-    document.getElementById('toggleGjennomgang').classList.toggle('aktiv', visning === 'gjennomgang');
     document.getElementById('toggleMaaned').classList.toggle('aktiv',    visning === 'maaned');
     document.getElementById('toggleUke').classList.toggle('aktiv',       visning === 'uke');
     document.getElementById('toggleTidslinje').classList.toggle('aktiv', visning === 'tidslinje');
-    if (visning === 'status')       renderStatus();
-    else if (visning === 'gjennomgang') renderGjennomgang();
-    else if (visning === 'maaned')  renderKalender();
-    else if (visning === 'uke')     renderUke();
-    else                            renderTidslinje();
+    document.getElementById('toggleNaermer').classList.toggle('aktiv',   visning === 'naermer');
+    _merkFane();
+  }
+  function byttKalVisning(visning) {
+    _settKalVisning(visning);
+    _tegnKalVisning();
     renderRamme();
   }
 
-  // ── Status (v6.7): det som nærmer seg, og hvor hvert prosjekt står ─────────
-  // Alle aktive prosjekter, uansett valgt prosjekt og filteret på Start.
-  // Nærmer seg: forfalt pluss fire kalenderuker fra og med denne. Kortene:
-  // prosjekter med frist (sluttdato, milepæler), langsiktige (neste steg, sist
-  // rørt) og ansvarsområder (de neste fristene).
-  function renderStatus() {
-    const cont = document.getElementById('kalender-status-view');
+  // ── Prosjektkortene (v6.7) og Nærmer seg ─────────────────────────────────
+  // Dataene til hvert aktivt prosjekt; det aktive prosjektet ligger i minnet.
+  function _statusData(aktive) {
+    return new Map(aktive.map(p => [p.id, p.id === aktivtProsjektId ? { todos, oppgaver, aktiviteter, kategorier } : _hentProsjektData(p.id)]));
+  }
+  function _statusBand(cont, tittel, telling) {
+    const b = document.createElement('section');
+    b.className = 'status-band';
+    const h = document.createElement('div');
+    h.className = 'status-hode';
+    const t = document.createElement('h2'); t.className = 'status-tittel'; t.textContent = tittel;
+    h.appendChild(t);
+    if (telling) { const n = document.createElement('span'); n.className = 'status-telling'; n.textContent = telling; h.appendChild(n); }
+    b.appendChild(h);
+    cont.appendChild(b);
+    return b;
+  }
+
+  // ── Nærmer seg (v6.7; under Tidslinjer fra v6.18) ──
+  // Forfalt pluss fire kalenderuker fra og med denne, i alle aktive prosjekter,
+  // uansett valgt prosjekt og filteret på Start.
+  function renderNaermer() {
+    const cont = document.getElementById('kalender-naermer-view');
     if (!cont) return;
     cont.innerHTML = '';
     const iDag = new Date(); iDag.setHours(0, 0, 0, 0);
     const iDagStr = _lokalDatoStr(iDag);
     const aktive = prosjekter.filter(p => !p.arkivert);
     const flere = aktive.length > 1;
-    const data = new Map(aktive.map(p => [p.id, p.id === aktivtProsjektId ? { todos, oppgaver, aktiviteter, kategorier } : _hentProsjektData(p.id)]));
+    const data = _statusData(aktive);
+    const band = (tittel, telling) => _statusBand(cont, tittel, telling);
 
-    const band = (tittel, telling) => {
-      const b = document.createElement('section');
-      b.className = 'status-band';
-      const h = document.createElement('div');
-      h.className = 'status-hode';
-      const t = document.createElement('h2'); t.className = 'status-tittel'; t.textContent = tittel;
-      h.appendChild(t);
-      if (telling) { const n = document.createElement('span'); n.className = 'status-telling'; n.textContent = telling; h.appendChild(n); }
-      b.appendChild(h);
-      cont.appendChild(b);
-      return b;
-    };
-
-    // ── Nærmer seg ──
     const mandag = new Date(iDag); mandag.setDate(iDag.getDate() - ((iDag.getDay() + 6) % 7));
     const uker = [0, 1, 2, 3].map(i => {
       const fra = new Date(mandag); fra.setDate(mandag.getDate() + 7 * i);
@@ -5139,8 +5224,14 @@
     });
     if (forfalt.length || antallUker) bN.appendChild(liste);
     else bN.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingen frister, milepæler eller leveranser de neste fire ukene.</div>');
+  }
 
-    // ── Kortene, gruppert etter type ──
+  // ── Prosjektkortet (v6.7) ──
+  // Hvor prosjektet står: sluttdato og milepæler (frist), neste steg og sist
+  // rørt (langsiktig), de neste fristene (ansvarsområde), og de siste møtene.
+  // d er prosjektets data (fra _statusData), merknad en valgfri linje under navnet.
+  function _lagStatusKort(p, d, merknad) {
+    const iDagStr = _lokalDatoStr();
     const linje = (html, kl) => { const el = document.createElement('div'); el.className = 'status-linje' + (kl ? ' ' + kl : ''); el.innerHTML = html; return el; };
     const mangler = (tekst, p) => {
       const b = document.createElement('button');
@@ -5149,130 +5240,265 @@
       b.onclick = () => åpneProsjektModal(p.id);
       return b;
     };
-    const kort = p => {
-      const type = prosjektType(p), d = data.get(p.id), st = _prosjektStatus(p.id);
-      const k = document.createElement('div');
-      k.className = 'status-kort';
-      const hode = document.createElement('div');
-      hode.className = 'status-kort-hode';
-      const prikk = document.createElement('span');
-      prikk.className = 'status-prikk';
-      prikk.style.setProperty('--kat', _farge(p.farge, 'var(--blekk)'));
-      const navn = document.createElement('button');
-      navn.className = 'status-navn';
-      navn.textContent = p.navn;
-      navn.title = 'Åpne to-do-ene i ' + p.navn;
-      navn.onclick = () => {
-        if (_alleModus) settAlleModus(false);
-        if (p.id !== aktivtProsjektId) byttProsjekt(p.id);
-        byttFane('todo');
-      };
-      const red = document.createElement('button');
-      red.className = 'status-rediger';
-      red.title = 'Type, mål og neste steg';
-      red.innerHTML = _svgIkon('blyant', 15);
-      red.onclick = () => åpneProsjektModal(p.id);
-      // Notatene i Obsidian (v6.12), når prosjektet er koblet til en mappe i vaulten.
-      const notatLenke = _notatLenke(p);
-      if (notatLenke) {
-        const not = document.createElement('a');
-        not.className = 'status-rediger';
-        not.href = notatLenke;
-        not.title = 'Notatene i Obsidian';
-        not.setAttribute('aria-label', 'Åpne notatene til ' + p.navn + ' i Obsidian');
-        not.innerHTML = _svgIkon('bok', 15);
-        hode.append(prikk, navn, not, red);
-      } else hode.append(prikk, navn, red);
-      k.appendChild(hode);
+    const type = prosjektType(p), st = _prosjektStatus(p.id);
+    const k = document.createElement('div');
+    k.className = 'status-kort';
+    const hode = document.createElement('div');
+    hode.className = 'status-kort-hode';
+    const prikk = document.createElement('span');
+    prikk.className = 'status-prikk';
+    prikk.style.setProperty('--kat', _farge(p.farge, 'var(--blekk)'));
+    const navn = document.createElement('button');
+    navn.className = 'status-navn';
+    navn.textContent = p.navn;
+    navn.title = 'Åpne to-do-ene i ' + p.navn;
+    navn.onclick = () => {
+      if (_alleModus) settAlleModus(false);
+      if (p.id !== aktivtProsjektId) byttProsjekt(p.id);
+      byttFane('todo');
+    };
+    const red = document.createElement('button');
+    red.className = 'status-rediger';
+    red.title = 'Type, mål og neste steg';
+    red.innerHTML = _svgIkon('blyant', 15);
+    red.onclick = () => åpneProsjektModal(p.id);
+    // Notatene i Obsidian (v6.12), når prosjektet er koblet til en mappe i vaulten.
+    const notatLenke = _notatLenke(p);
+    if (notatLenke) {
+      const not = document.createElement('a');
+      not.className = 'status-rediger';
+      not.href = notatLenke;
+      not.title = 'Notatene i Obsidian';
+      not.setAttribute('aria-label', 'Åpne notatene til ' + p.navn + ' i Obsidian');
+      not.innerHTML = _svgIkon('bok', 15);
+      hode.append(prikk, navn, not, red);
+    } else hode.append(prikk, navn, red);
+    k.appendChild(hode);
+    // Teksten ved siden av lenken i arbeidsoversikten (v6.18), f.eks. hvem søknaden er for.
+    if (merknad) {
+      const m = document.createElement('div');
+      m.className = 'status-merknad';
+      m.textContent = merknad;
+      k.appendChild(m);
+    }
 
-      if (p.maal) {
-        const m = document.createElement('div');
-        m.className = 'status-maal';
-        m.textContent = p.maal;
-        k.appendChild(m);
-      }
+    if (p.maal) {
+      const m = document.createElement('div');
+      m.className = 'status-maal';
+      m.textContent = p.maal;
+      k.appendChild(m);
+    }
 
-      if (type === 'frist') {
-        if (p.sluttdato) {
-          const igjen = _dagerFraIDag(p.sluttdato);
-          k.appendChild(igjen < 0
-            ? linje(`Sluttdatoen ${escapeHtml(_langDato(p.sluttdato))} er passert`, 'over')
-            : linje(`Slutt ${escapeHtml(_langDato(p.sluttdato))} · ${escapeHtml(_tidTil(igjen))}`, 'frist'));
-        } else k.appendChild(mangler('Legg til sluttdato', p));
-        const mp = (d.oppgaver || []).filter(Boolean);
-        if (mp.length) {
-          const nådd = mp.filter(o => o.fullfort).length;
-          const stolpe = document.createElement('div');
-          stolpe.className = 'plan-stolpe';
-          stolpe.innerHTML = `<span style="width:${Math.round(nådd / mp.length * 100)}%"></span>`;
-          k.appendChild(stolpe);
-          k.appendChild(linje(`${nådd} av ${mp.length} milepæler nådd`));
-        }
-        k.appendChild(_stegBlokk(p));
+    if (type === 'frist') {
+      if (p.sluttdato) {
+        const igjen = _dagerFraIDag(p.sluttdato);
+        k.appendChild(igjen < 0
+          ? linje(`Sluttdatoen ${escapeHtml(_langDato(p.sluttdato))} er passert`, 'over')
+          : linje(`Slutt ${escapeHtml(_langDato(p.sluttdato))} · ${escapeHtml(_tidTil(igjen))}`, 'frist'));
+      } else k.appendChild(mangler('Legg til sluttdato', p));
+      const mp = (d.oppgaver || []).filter(Boolean);
+      if (mp.length) {
+        const nådd = mp.filter(o => o.fullfort).length;
+        const stolpe = document.createElement('div');
+        stolpe.className = 'plan-stolpe';
+        stolpe.innerHTML = `<span style="width:${Math.round(nådd / mp.length * 100)}%"></span>`;
+        k.appendChild(stolpe);
+        k.appendChild(linje(`${nådd} av ${mp.length} milepæler nådd`));
       }
+      k.appendChild(_stegBlokk(p));
+    }
 
-      if (type === 'langsiktig') {
-        k.appendChild(_stegBlokk(p));
-        const sist = _sistRørt(p);
-        if (sist) {
-          const siden = -_dagerFraIDag(sist);
-          k.appendChild(siden >= _STILLE_DAGER
-            ? linje(`Har ligget stille ${escapeHtml(_tidSiden(siden).replace(/^for /, 'i ').replace(/ siden$/, ''))}`, 'stille')
-            : linje(`Sist rørt ${escapeHtml(_tidSiden(siden))}`));
-        }
+    if (type === 'langsiktig') {
+      k.appendChild(_stegBlokk(p));
+      const sist = _sistRørt(p);
+      if (sist) {
+        const siden = -_dagerFraIDag(sist);
+        k.appendChild(siden >= _STILLE_DAGER
+          ? linje(`Har ligget stille ${escapeHtml(_tidSiden(siden).replace(/^for /, 'i ').replace(/ siden$/, ''))}`, 'stille')
+          : linje(`Sist rørt ${escapeHtml(_tidSiden(siden))}`));
       }
+    }
 
-      // Neste milepæl (frist) eller de neste fristene (ansvarsområder).
-      if (type === 'frist' && st.neste) {
-        k.appendChild(linje(`Neste milepæl: <strong>${escapeHtml(st.neste.beskrivelse || '')}</strong> · ${escapeHtml(_langDato(st.neste.frist))}, ${escapeHtml(_tidTil(_dagerFraIDag(st.neste.frist)))}`));
-      }
-      if (type === 'ansvar') {
-        const kommende = [
-          ...(d.oppgaver || []).filter(o => o && !o.fullfort && o.frist && o.frist >= iDagStr).map(o => ({ dato: o.frist, tekst: o.beskrivelse, mp: true })),
-          ...(d.todos || []).filter(t => t && !t.fullfort && t.frist && t.frist >= iDagStr).map(t => ({ dato: t.frist, tekst: t.tittel })),
-        ].sort((a, b) => a.dato.localeCompare(b.dato)).slice(0, 3);
-        if (kommende.length) {
-          const s = document.createElement('div');
-          s.innerHTML = '<span class="status-etikett">Neste frister</span>';
-          kommende.forEach(x => {
-            const r = document.createElement('div');
-            r.className = 'status-frist-rad' + (x.mp ? ' mp' : '');
-            r.innerHTML = `<span class="status-frist-dato">${escapeHtml(_kortDato(x.dato))}</span><span>${escapeHtml(x.tekst || '')}</span>`;
-            s.appendChild(r);
-          });
-          k.appendChild(s);
-        } else k.appendChild(linje('Ingen frister framover'));
-      }
-
-      // Siste møter fra vaulten (v6.17), som lenker til referatene i Obsidian.
-      const moter = _moterFor(p.id).slice(0, 3);
-      if (moter.length) {
+    // Neste milepæl (frist) eller de neste fristene (ansvarsområder).
+    if (type === 'frist' && st.neste) {
+      k.appendChild(linje(`Neste milepæl: <strong>${escapeHtml(st.neste.beskrivelse || '')}</strong> · ${escapeHtml(_langDato(st.neste.frist))}, ${escapeHtml(_tidTil(_dagerFraIDag(st.neste.frist)))}`));
+    }
+    if (type === 'ansvar') {
+      const kommende = [
+        ...(d.oppgaver || []).filter(o => o && !o.fullfort && o.frist && o.frist >= iDagStr).map(o => ({ dato: o.frist, tekst: o.beskrivelse, mp: true })),
+        ...(d.todos || []).filter(t => t && !t.fullfort && t.frist && t.frist >= iDagStr).map(t => ({ dato: t.frist, tekst: t.tittel })),
+      ].sort((a, b) => a.dato.localeCompare(b.dato)).slice(0, 3);
+      if (kommende.length) {
         const s = document.createElement('div');
-        s.innerHTML = '<span class="status-etikett">Siste møter</span>';
-        moter.forEach(m => {
+        s.innerHTML = '<span class="status-etikett">Neste frister</span>';
+        kommende.forEach(x => {
           const r = document.createElement('div');
-          r.className = 'status-mote';
-          const dato = document.createElement('span');
-          dato.className = 'mote-dato';
-          dato.textContent = _moteDato(m.dato);
-          const t = document.createElement('span');
-          t.appendChild(_lagLenke(m.tittel, m.sti, _moteVault()));
-          r.append(dato, t);
+          r.className = 'status-frist-rad' + (x.mp ? ' mp' : '');
+          r.innerHTML = `<span class="status-frist-dato">${escapeHtml(_kortDato(x.dato))}</span><span>${escapeHtml(x.tekst || '')}</span>`;
           s.appendChild(r);
         });
         k.appendChild(s);
+      } else k.appendChild(linje('Ingen frister framover'));
+    }
+
+    // Siste møter fra vaulten (v6.17), som lenker til referatene i Obsidian.
+    const moter = _moterFor(p.id).slice(0, 3);
+    if (moter.length) {
+      const s = document.createElement('div');
+      s.innerHTML = '<span class="status-etikett">Siste møter</span>';
+      moter.forEach(m => {
+        const r = document.createElement('div');
+        r.className = 'status-mote';
+        const dato = document.createElement('span');
+        dato.className = 'mote-dato';
+        dato.textContent = _moteDato(m.dato);
+        const t = document.createElement('span');
+        t.appendChild(_lagLenke(m.tittel, m.sti, _moteVault()));
+        r.append(dato, t);
+        s.appendChild(r);
+      });
+      k.appendChild(s);
+    }
+
+    const åpneT = (d.todos || []).filter(t => t && !t.fullfort).length;
+    const åpneM = (d.oppgaver || []).filter(o => o && !o.fullfort).length;
+    const deler = [`${åpneT} ${åpneT === 1 ? 'åpen to-do' : 'åpne to-dos'}`];
+    if (type !== 'frist' || !(d.oppgaver || []).length) deler.push(`${åpneM} ${åpneM === 1 ? 'milepæl' : 'milepæler'}`);
+    k.appendChild(linje(escapeHtml(deler.join(' · ')) + (st.forfalt ? ` · <span class="over">${st.forfalt} forfalt</span>` : '')));
+
+    if (!p.maal) k.appendChild(mangler('Legg til mål', p));
+    return k;
+  }
+
+  // ── Oversikt (v6.18): fanene fra arbeidsoversikten i vaulten ─────────────
+  // Notatet med `oversikt: true` (arbeidsoversikt.md) kommer gjennom køen som
+  // vault/oversikt, i samme form som kortene på Start. Hver ##-overskrift blir
+  // en fane; det som står før den første, står over fanene. Et punkt som lenker
+  // til README-en til et aktivt prosjekt (p.notatSti), blir prosjektkortet, med
+  // teksten rundt lenken som merknad. Resten vises som i notatet, med lenker
+  // som åpner Obsidian. Valgt fane huskes på enheten (oversikt_fane, ikke lp_).
+  // Uten notatet vises prosjektkortene etter type, som før v6.18.
+  const OVERSIKT_FANE = 'oversikt_fane';
+  function _oversiktDok() {
+    const v = _vaultData();
+    // Startkortet med samme notat brukes til vault/oversikt er kommet (overgangen til v6.18).
+    const d = v.oversikt || v['kort-arbeidsoversikt'];
+    return d && typeof d === 'object' && Array.isArray(d.blokker) ? d : null;
+  }
+  const _blokkTekst = (deler, unntatt) => (Array.isArray(deler) ? deler : [])
+    .filter(x => x && typeof x.x === 'string' && x !== unntatt).map(x => x.x).join('').trim();
+  function _oversiktFaner(dok) {
+    const innledning = [], faner = [];
+    dok.blokker.forEach(b => {
+      if (!b || !Array.isArray(b.d)) return;
+      if (b.t === 'h') faner.push({ navn: _blokkTekst(b.d) || 'Uten navn', blokker: [] });
+      else (faner.length ? faner[faner.length - 1].blokker : innledning).push(b);
+    });
+    return { innledning, faner };
+  }
+  // Prosjektet et punkt på øverste nivå lenker til, og teksten rundt lenken.
+  function _punktProsjekt(b, aktive) {
+    if (!b || b.t !== 'li' || b.n) return null;
+    for (const del of b.d) {
+      if (!del || typeof del.s !== 'string') continue;
+      const p = aktive.find(x => x.notatSti === del.s);
+      if (!p) continue;
+      const merknad = _blokkTekst(b.d, del).replace(/^[\s,;:–-]+|[\s,;:–-]+$/g, '').replace(/^\((.*)\)$/, '$1').trim();
+      return { p, merknad };
+    }
+    return null;
+  }
+  function renderStatus() {
+    const cont = document.getElementById('kalender-status-view');
+    if (!cont) return;
+    cont.innerHTML = '';
+    const aktive = prosjekter.filter(p => !p.arkivert);
+    const data = _statusData(aktive);
+    const dok = _oversiktDok();
+    if (!dok) { _oversiktEtterType(cont, aktive, data); return; }
+    let { innledning, faner } = _oversiktFaner(dok);
+    if (!faner.length) { faner = [{ navn: dok.tittel || 'Arbeidsoversikt', blokker: innledning }]; innledning = []; }
+    const vaultBoks = blokker => _lagVaultInnhold({ ...dok, blokker, oppdatert: null });
+
+    if (innledning.length) {
+      const inn = vaultBoks(innledning);
+      inn.classList.add('oversikt-innledning');
+      cont.appendChild(inn);
+    }
+
+    // Fanene, med antall punkter, og en lenke som åpner notatet i Obsidian.
+    const valgt = _lsLes(OVERSIKT_FANE);
+    const fane = faner.find(f => f.navn === valgt) || faner[0];
+    const rad = document.createElement('div');
+    rad.className = 'oversikt-faner rull-kant';
+    rad.setAttribute('role', 'tablist');
+    rad.addEventListener('scroll', () => _rullKant(rad), { passive: true });
+    faner.forEach(f => {
+      const b = document.createElement('button');
+      b.className = 'start-pille' + (f === fane ? ' aktiv' : '');
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', f === fane ? 'true' : 'false');
+      b.textContent = f.navn;
+      const n = f.blokker.filter(x => x.t === 'li' && !x.n).length;
+      if (n) {
+        const s = document.createElement('span');
+        s.className = 'oversikt-antall';
+        s.textContent = n;
+        b.appendChild(s);
       }
+      b.onclick = () => { _lsSett(OVERSIKT_FANE, f.navn); renderStatus(); };
+      rad.appendChild(b);
+    });
+    const href = _vaultLenke(dok.sti, dok.vault);
+    if (href) {
+      const a = document.createElement('a');
+      a.className = 'oversikt-apne';
+      a.href = href;
+      a.title = 'Endre arbeidsoversikten i Obsidian';
+      a.setAttribute('aria-label', 'Åpne ' + (dok.tittel || 'arbeidsoversikten') + ' i Obsidian');
+      a.innerHTML = _svgIkon('bok', 15);
+      rad.appendChild(a);
+    }
+    cont.appendChild(rad);
+    _rullFram(rad, rad.querySelector('.start-pille.aktiv'));
 
-      const åpneT = (d.todos || []).filter(t => t && !t.fullfort).length;
-      const åpneM = (d.oppgaver || []).filter(o => o && !o.fullfort).length;
-      const deler = [`${åpneT} ${åpneT === 1 ? 'åpen to-do' : 'åpne to-dos'}`];
-      if (type !== 'frist' || !(d.oppgaver || []).length) deler.push(`${åpneM} ${åpneM === 1 ? 'milepæl' : 'milepæler'}`);
-      k.appendChild(linje(escapeHtml(deler.join(' · ')) + (st.forfalt ? ` · <span class="over">${st.forfalt} forfalt</span>` : '')));
+    // Fanen: prosjektkort i rutenett, tekst fra notatet mellom dem, i notatets rekkefølge.
+    const innhold = document.createElement('div');
+    innhold.className = 'oversikt-fane';
+    innhold.setAttribute('role', 'tabpanel');
+    let grid = null, tekst = [];
+    const tømTekst = () => { if (tekst.length) innhold.appendChild(vaultBoks(tekst)); tekst = []; };
+    fane.blokker.forEach(b => {
+      const treff = _punktProsjekt(b, aktive);
+      if (!treff) { grid = null; tekst.push(b); return; }
+      tømTekst();
+      if (!grid) { grid = document.createElement('div'); grid.className = 'status-grid'; innhold.appendChild(grid); }
+      grid.appendChild(_lagStatusKort(treff.p, data.get(treff.p.id), treff.merknad));
+    });
+    tømTekst();
+    if (!fane.blokker.length) innhold.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingenting under denne overskriften i notatet ennå.</div>');
+    cont.appendChild(innhold);
 
-      if (!p.maal) k.appendChild(mangler('Legg til mål', p));
-      return k;
-    };
-
+    // Aktive prosjekter som ikke står i notatet, ville ellers vært usynlige her.
+    const plassert = new Set();
+    faner.forEach(f => f.blokker.forEach(b => { const tr = _punktProsjekt(b, aktive); if (tr) plassert.add(tr.p.id); }));
+    const utenfor = aktive.filter(p => !plassert.has(p.id));
+    if (utenfor.length) {
+      const u = document.createElement('div');
+      u.className = 'oversikt-utenfor';
+      u.textContent = (utenfor.length === 1 ? 'Ett prosjekt står ikke i arbeidsoversikten: ' : utenfor.length + ' prosjekter står ikke i arbeidsoversikten: ')
+        + utenfor.map(p => p.navn).join(', ') + '. Legg til en lenke til README-en i notatet, så havner det under riktig fane.';
+      cont.appendChild(u);
+    }
+    const fot = _lagVaultInnhold({ ...dok, blokker: [] });
+    fot.classList.add('oversikt-fot');
+    cont.appendChild(fot);
+  }
+  // Uten arbeidsoversikten: kortene etter type, som Status før v6.18.
+  function _oversiktEtterType(cont, aktive, data) {
+    cont.insertAdjacentHTML('beforeend', '<div class="oversikt-utenfor">Fanene kommer fra arbeidsoversikten i vaulten (notatet med <code>oversikt: true</code>). Til den er kommet, står prosjektene etter type.</div>');
+    const band = (tittel, telling) => _statusBand(cont, tittel, telling);
+    const kort = p => _lagStatusKort(p, data.get(p.id));
     ['frist', 'langsiktig', 'ansvar'].forEach(typeId => {
       const t = PROSJEKTTYPER.find(x => x.id === typeId);
       const ps = aktive.filter(p => prosjektType(p) === typeId);
@@ -6541,7 +6767,7 @@
   // localStorage, så Start viser dem også uten nett. Planen endres i Obsidian
   // og sendes på nytt; her er den bare til visning. Klokkeslettene er
   // veggklokketid der du er, så de vises som de står, uten omregning.
-  // v6.13: planen kan ha en briefing (vises på Start og øverst i Dagens plan)
+  // v6.13: planen kan ha en briefing (vises på Start; øverst i Dagens plan til v6.18)
   // og være et forslag (morgenoppgaven lager et utkast hver arbeidsdag; det
   // godkjennes i løytnant-økta, som sender planen på nytt uten forslag-merket).
   const DAGSPLAN_NOKKEL = 'dagsplaner_cache';   // ikke lp_: skal ikke med i sikkerhetskopiene
@@ -6705,13 +6931,6 @@
     });
     return boks;
   }
-  function _lagBriefingKort(tp) {
-    const kort = document.createElement('div');
-    kort.className = 'plan-kort';
-    kort.innerHTML = '<div class="plan-hode"><span class="plan-tittel">Briefing</span></div>';
-    kort.appendChild(_lagBriefing(tp.briefing));
-    return kort;
-  }
   // På Start ligger dagens briefing under stripen, åpen til du lukker den.
   // At den er lukket, huskes for den datoen; neste dags briefing åpner seg igjen.
   const BRIEFING_LUKKET = 'briefing_lukket';
@@ -6730,8 +6949,9 @@
   // ── Vaulten på Start (v6.17) ─────────────────────────────────────────────
   // Innhold fra Obsidian-vaulten kommer gjennom køen (type 'vault', sendt av
   // tools/vault-synk.mjs) og lagres i brukere/<uid>/vault/<nøkkel>: et kort for
-  // hvert notat med `startside: true` i frontmatteren (nøkkel kort-<navn>) og de
-  // siste møtene i hvert prosjekt (nøkkel moter). Her er det bare til visning:
+  // hvert notat med `startside: true` i frontmatteren (nøkkel kort-<navn>), de
+  // siste møtene i hvert prosjekt (nøkkel moter) og fra v6.18 arbeidsoversikten
+  // (nøkkel oversikt, fanene under Oversikt). Her er det bare til visning:
   // notatene endres i Obsidian, og lenkene åpner dem der. Lenkene bygges her ut
   // fra stien i vaulten, så innholdet kan aldri sette en vilkårlig adresse.
   const VAULT_NOKKEL = 'vault_cache';   // ikke lp_: skal ikke med i sikkerhetskopiene
@@ -7181,9 +7401,11 @@
   setInterval(() => { if (document.visibilityState === 'visible') _tpTikk(); }, 30000);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') _tpTikk(); });
 
-  // ── Fanen «Dagens plan» (v6.1) ──
-  // Timeplanen og to-do-ene du har lagt i planen står på egen fane. Start viser
-  // bare en stripe med hva som skjer nå, som fører hit.
+  // ── Dagens plan på Start (v6.1; egen side til v6.18) ──
+  // Stripen på Start viser hva som skjer nå, og foldes ut til hele dagen:
+  // timeplanen, to-do-ene du har lagt i planen og planen for i morgen. Åpen
+  // eller lukket huskes på enheten (planstripe_apen, ikke lp_).
+  const PLAN_APEN = 'planstripe_apen';
   function _lagPlanTodoRad(item, gjort, isMulti) {
     const pid = item._prosjektId || aktivtProsjektId;
     const rad = document.createElement('div');
@@ -7241,26 +7463,17 @@
     if (!plan.åpne.length) kort.insertAdjacentHTML('beforeend', '<div class="plan-ferdig">Alt i planen er gjort.</div>');
     return kort;
   }
-  function renderPlanside() {
-    const cont = document.getElementById('planInnhold');
-    if (!cont) return;
-    _tpTegnetDato = _datoOm(0);
-    const plan = _dagensPlan(_hentStartsideData());
+  // Det stripen viser når den er foldet ut: timeplanen, to-do-ene i planen og
+  // planen for i morgen. Briefingen er en egen modul på Start.
+  function _fyllPlanUtfolding(cont, plan) {
     const isMulti = prosjekter.filter(p => !p.arkivert).length > 1;
     const tp = _dagsplanFor(_datoOm(0)), imorgen = _dagsplanFor(_datoOm(1));
     const n = plan.åpne.length + plan.gjort.length;
     const hint = html => { const d = document.createElement('div'); d.className = 'plan-tom'; d.innerHTML = html; return d; };
-    cont.innerHTML = '';
-    if (!tp && !n) {
-      cont.insertAdjacentHTML('beforeend', `<div class="tom-melding plan-tom-melding">Ingen plan for i dag.<br>`
-        + `Trykk ${_IKON_PLAN} på en to-do for å legge den i planen. En timeplan med klokkeslett vises her når løytnanten har sendt en.</div>`);
-    } else {
-      if (tp && tp.briefing) cont.appendChild(_lagBriefingKort(tp));
-      if (tp) cont.appendChild(_lagTimeplanKort(tp));
-      if (n) cont.appendChild(_lagPlanTodoKort(plan, isMulti));
-      else cont.appendChild(hint(`Ingen to-dos i planen. Trykk ${_IKON_PLAN} på en to-do for å legge den til.`));
-      if (!tp) cont.appendChild(hint('Ingen timeplan med klokkeslett for i dag.'));
-    }
+    if (!tp && !n) cont.appendChild(hint(`Ingen plan for i dag. Trykk ${_IKON_PLAN} på en to-do for å legge den i planen.`));
+    if (tp) cont.appendChild(_lagTimeplanKort(tp));
+    if (n) cont.appendChild(_lagPlanTodoKort(plan, isMulti));
+    else if (tp) cont.appendChild(hint(`Ingen to-dos i planen. Trykk ${_IKON_PLAN} på en to-do for å legge den til.`));
     if (imorgen) {
       const k = document.createElement('div');
       k.className = 'plan-kort imorgen-kort';
@@ -7279,7 +7492,7 @@
     return { m, naa, neste };
   }
   // Stripen på Start: det som skjer nå (eller fremdriften i to-do-ene i
-  // planen). Trykk for å gå til Dagens plan. Uten plan: ingen stripe.
+  // planen). Trykk for å folde ut hele dagen. Uten plan: ingen stripe.
   function _planStripeInnhold(plan) {
     const tp = _dagsplanFor(_datoOm(0));
     if (tp) {
@@ -7300,17 +7513,32 @@
   function _lagPlanStripe(plan) {
     const inn = _planStripeInnhold(plan);
     if (!inn) return null;
+    const åpen = _lsLes(PLAN_APEN) === '1';
     const b = document.createElement('button');
     b.type = 'button';
     b.id = 'planStripe';
-    b.className = 'plan-stripe' + (inn.naa ? ' naa' : '');
+    b.className = 'plan-stripe' + (inn.naa ? ' naa' : '') + (åpen ? ' apen' : '');
+    b.setAttribute('aria-expanded', åpen ? 'true' : 'false');
+    b.title = åpen ? 'Fold sammen dagens plan' : 'Vis hele dagens plan';
     b.innerHTML = `<span class="plan-stripe-etikett">${_IKON_PLAN}<span>Dagens plan</span></span>`
       + '<span class="plan-stripe-tekst"></span><span class="plan-stripe-merke"></span>'
       + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 6 15 12 9 18"/></svg>';
     b.querySelector('.plan-stripe-tekst').textContent = inn.tekst;
     b.querySelector('.plan-stripe-merke').textContent = inn.merke || '';
-    b.onclick = () => byttFane('plan');
+    b.onclick = () => { _lsSett(PLAN_APEN, åpen ? '0' : '1'); renderStartside(); };
     return b;
+  }
+  // Modulen på Start: stripen, og hele dagen under den når den er foldet ut.
+  function _lagPlanModul(plan) {
+    const stripe = _lagPlanStripe(plan);
+    if (!stripe || _lsLes(PLAN_APEN) !== '1') return stripe;
+    const m = document.createElement('div');
+    m.className = 'plan-modul';
+    const ut = document.createElement('div');
+    ut.className = 'plan-utfolding';
+    _fyllPlanUtfolding(ut, plan);
+    m.append(stripe, ut);
+    return m;
   }
 
   // Prosjekt-id-er som Start-siden viser (respekterer prosjektfilter).
@@ -7480,7 +7708,7 @@
 
     const ids = _startProsjektIds();
     const lag = {
-      plan:     () => _lagPlanStripe(_dagensPlan(fd)),
+      plan:     () => _lagPlanModul(_dagensPlan(fd)),
       briefing: () => _lagBriefingStart(),
       neste:    () => _lagNesteStegModul(ids),
       moter:    () => _lagMoterModul(ids, isMulti),
@@ -10710,11 +10938,8 @@
     if (aktiv === 'panel-start')    renderStartside();
     if (aktiv === 'panel-todo')     renderTodos();
     if (aktiv === 'panel-kalender') {
-      if (kalVisning === 'status') renderStatus();
-      else if (kalVisning === 'gjennomgang') renderGjennomgang();
-      else if (kalVisning === 'uke') renderUke();
-      else if (kalVisning === 'tidslinje') renderTidslinje();
-      else { renderKalender(); if (valgtDato) renderValgtDag(valgtDato); }
+      _tegnKalVisning();
+      if (kalVisning === 'maaned' && valgtDato) renderValgtDag(valgtDato);
     }
     if (aktiv === 'panel-liste')    renderListe();
     if (aktiv === 'panel-oppgaver') renderOppgaver();
@@ -10750,7 +10975,7 @@
   window.addEventListener('online', _oppdaterOffline);
   window.addEventListener('offline', _oppdaterOffline);
 
-  // Tastatursnarveier: 1–6 bytter fane (i samme rekkefølge som fanene), n = nytt element i aktiv fane. Ignoreres
+  // Tastatursnarveier: 1–7 bytter del (i samme rekkefølge som fanene), n = nytt element i aktiv fane. Ignoreres
   // i skjemafelt, når en modal er åpen, eller med modifikatortaster.
   document.addEventListener('keydown', e => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -10759,11 +10984,10 @@
     const erFelt = el => el && ('INPUT' === el.tagName || 'TEXTAREA' === el.tagName || 'SELECT' === el.tagName || el.isContentEditable);
     if (erFelt(e.target) || erFelt(document.activeElement)) return;
     if (document.querySelector('.modal-overlay.vis')) return;
-    const faner = ['start', 'plan', 'todo', 'oppgaver', 'liste', 'kalender'];
-    if (e.key >= '1' && e.key <= '6') {
-      const idx = +e.key - 1;
-      const el = document.querySelectorAll('.fane')[idx];
-      if (el) { byttFane(faner[idx], el); e.preventDefault(); }
+    const deler = ['start', 'todo', 'oppgaver', 'liste', 'kalender', 'tidslinjer', 'gjennomgang'];
+    if (e.key >= '1' && e.key <= '7') {
+      gåTilDel(deler[+e.key - 1]);
+      e.preventDefault();
     } else if (e.key === '/') {
       gåTilSøk();
       e.preventDefault();
@@ -12902,7 +13126,7 @@
   //     lenken fra prosjektet til notatmappa i Obsidian-vaulten: notatSti er
   //     stien til mappas README.md, relativ til vaulten. Uten notatSti fjernes
   //     lenken. Sendes av vault-synk.mjs. Utføres også utenfor sveipene.
-  //   { type:'vault', nokkel, innhold?, hash?, fjern? }  (nivå 7, v6.17)
+  //   { type:'vault', nokkel, innhold?, hash?, fjern? }  (nivå 7, v6.17; nøkkelen oversikt: nivå 8, v6.18)
   //     innhold fra vaulten til Start: nokkel 'kort-<navn>' (et notat med
   //     startside: true) eller 'moter' (de siste møtene per prosjekt).
   //     innhold = JSON, se _rensVault. Lagres i brukere/<uid>/vault/<nokkel>
@@ -12928,10 +13152,10 @@
   // app ville feiltolke (v4.90: to-do under milepæl via navn, tid på leveranse;
   // v5.8: nivå 3, dagsplan; v6.8: nivå 4, prosjekt og slettProsjekt;
   // v6.12: nivå 5, notater; v6.13: nivå 6, briefing og forslag i dagsplanen;
-  // v6.17: nivå 7, innhold fra vaulten).
+  // v6.17: nivå 7, innhold fra vaulten; v6.18: nivå 8, arbeidsoversikten til Oversikt).
   // Verktøyet merker slike forespørsler med krevNiva, så en gammel fane lar dem
   // ligge til den er oppdatert i stedet for å utføre dem halvveis.
-  const KO_NIVA = 7;
+  const KO_NIVA = 8;
   let _tommerInnboks = false;
   let _innboksPaNytt = false;
 
@@ -12961,7 +13185,7 @@
   // renset dokument. Bare tekst, stier i vaulten og nettadresser slipper
   // gjennom; lenkene bygges av appen når kortet tegnes.
   function _rensVault(r) {
-    const nøkkel = typeof r.nokkel === 'string' && /^(kort-[a-z0-9-]{1,60}|moter)$/.test(r.nokkel) ? r.nokkel : null;
+    const nøkkel = typeof r.nokkel === 'string' && /^(kort-[a-z0-9-]{1,60}|moter|oversikt)$/.test(r.nokkel) ? r.nokkel : null;
     if (!nøkkel) return undefined;
     if (r.fjern === true) return { nøkkel, dok: null };
     if (typeof r.innhold !== 'string' || r.innhold.length > 300000) return undefined;
@@ -13002,7 +13226,9 @@
         return o;
       })
       .filter(b => b.d.length);
-    return { nøkkel, dok: { type: 'kort', tittel: tekst(inn.tittel, 120) || nøkkel.slice(5), sti: sti(inn.sti), blokker, ...felles } };
+    // Kort og oversikt har samme form; Oversikt bruker overskriftene som faner (v6.18).
+    const reserve = nøkkel === 'oversikt' ? 'Arbeidsoversikt' : nøkkel.slice(5);
+    return { nøkkel, dok: { type: 'kort', tittel: tekst(inn.tittel, 120) || reserve, sti: sti(inn.sti), blokker, ...felles } };
   }
 
   // Prosjekt fra køen (nivå 4): lag eller oppdater. Id-en avledes av
