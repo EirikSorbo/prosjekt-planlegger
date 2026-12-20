@@ -2339,7 +2339,6 @@
     /* ── Oversikt med faner fra arbeidsoversikten (v6.18, fanestil v6.19) ───
        Én fane per ##-overskrift i notatet. Prosjektene i appen står som kort,
        resten som tekst fra notatet, i en boks som kortene fra vaulten på Start. */
-    .oversikt-innledning { padding: 0; margin: 0 0 0.875rem; }
     /* Faner på én linje med strek under (v6.19); får de ikke plass, rulles rada sidelengs. */
     .oversikt-faner {
       display: flex; flex-wrap: nowrap; align-items: stretch; margin: 0 0 1.25rem;
@@ -2379,10 +2378,17 @@
     .plan-modul { margin: 0 0 1.125rem; }
     .plan-modul > .plan-stripe { margin-bottom: 0.75rem; }
     .plan-utfolding > :last-child { margin-bottom: 0; }
-    .status-frist-rad { display: grid; grid-template-columns: 5.25rem minmax(0, 1fr); column-gap: 0.5rem; font-size: 0.8125rem; line-height: 1.4; color: var(--blekk); padding: 0.125rem 0; }
-    .status-frist-rad.mp { font-weight: 700; }
-    .status-frist-dato { font-family: var(--font-mono); font-size: 0.75rem; font-weight: 500; color: var(--dempet); white-space: nowrap; padding-top: 0.0625rem; }
-    .status-frist-dato.over { color: var(--fare); font-weight: 700; }
+    /* Neste steg og milepæler på kortet (v6.21): punkter som åpner lista i prosjektet. */
+    .status-punkter { margin: 0.125rem 0 0; padding-left: 1.125rem; list-style: disc; }
+    .status-punkter li { font-size: 0.8125rem; line-height: 1.4; color: var(--blekk); padding: 0.0625rem 0; }
+    .status-punkter li::marker { color: var(--dempet); }
+    .status-punkt {
+      background: none; border: 0; padding: 0; margin: 0; font: inherit; color: inherit; text-align: left; cursor: pointer;
+      text-decoration: underline; text-decoration-color: var(--kant-sterk, var(--dempet)); text-decoration-thickness: 1px; text-underline-offset: 3px;
+      vertical-align: top;   /* ellers står punkttegnet ved siste linje når teksten brytes */
+    }
+    .status-punkt:hover { text-decoration-color: var(--blekk); background: var(--gul); }
+    .status-punkt:focus-visible { outline: 2px solid var(--aksent); outline-offset: 2px; }
     .status-lev-merke {
       width: 1.375rem; height: 1.375rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--kat, var(--blekk));
     }
@@ -2696,7 +2702,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.20</div>
+<div class="versjon">Prosjekt-planlegger v6.21</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -5176,9 +5182,9 @@
   // d er prosjektets data (fra _statusData), merknad en valgfri linje under navnet.
   // Prosjektkortet under Oversikt (v6.20): sluttdato, de tre neste to-doene og de
   // tre nærmeste milepælene, siste møter og en telling. Ikke mål, merknad eller
-  // fremdrift. Det som ikke har noe å vise, vises ikke.
+  // fremdrift. Det som ikke har noe å vise, vises ikke. Fra v6.21 er to-doene og
+  // milepælene punkter uten dato, som åpner lista i prosjektet.
   function _lagStatusKort(p, d) {
-    const iDagStr = _lokalDatoStr();
     const linje = (html, kl) => { const el = document.createElement('div'); el.className = 'status-linje' + (kl ? ' ' + kl : ''); el.innerHTML = html; return el; };
     const type = prosjektType(p), st = _prosjektStatus(p.id);
     const k = document.createElement('div');
@@ -5192,11 +5198,12 @@
     navn.className = 'status-navn';
     navn.textContent = p.navn;
     navn.title = 'Åpne to-do-ene i ' + p.navn;
-    navn.onclick = () => {
+    const åpneListe = fane => {
       if (_alleModus) settAlleModus(false);
       if (p.id !== aktivtProsjektId) byttProsjekt(p.id);
-      byttFane('todo');
+      byttFane(fane);
     };
+    navn.onclick = () => åpneListe('todo');
     const red = document.createElement('button');
     red.className = 'status-rediger';
     red.title = 'Type, mål og neste steg';
@@ -5227,29 +5234,31 @@
     const fristFørst = (a, b) => (gyldig(a.frist) ? a.frist : '\uffff').localeCompare(gyldig(b.frist) ? b.frist : '\uffff');
     const åpneT = (d.todos || []).filter(t => t && !t.fullfort);
     const åpneM = (d.oppgaver || []).filter(o => o && !o.fullfort);
-    const seksjon = (etikett, rader, tekst) => {
+    const seksjon = (etikett, rader, tekst, fane, hva) => {
       if (!rader.length) return;
       const s = document.createElement('div');
       const e = document.createElement('span');
       e.className = 'status-etikett';
       e.textContent = etikett;
-      s.appendChild(e);
+      const ul = document.createElement('ul');
+      ul.className = 'status-punkter';
       rader.forEach(x => {
-        const r = document.createElement('div');
-        r.className = 'status-frist-rad';
-        const dato = document.createElement('span');
-        dato.className = 'status-frist-dato' + (gyldig(x.frist) && x.frist < iDagStr ? ' over' : '');
-        dato.textContent = gyldig(x.frist) ? _kortDato(x.frist) : '';
-        const tx = document.createElement('span');
-        tx.textContent = tekst(x) || '';
-        r.append(dato, tx);
-        s.appendChild(r);
+        const li = document.createElement('li');
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'status-punkt';
+        b.textContent = tekst(x) || '(uten tittel)';
+        b.title = 'Åpne ' + hva + ' i ' + p.navn;
+        b.onclick = () => åpneListe(fane);
+        li.appendChild(b);
+        ul.appendChild(li);
       });
+      s.append(e, ul);
       k.appendChild(s);
     };
     // Neste steg = de tre neste to-doene du selv skal gjøre (ikke de som venter på andre).
-    seksjon('Neste steg', åpneT.filter(t => !_venter(t)).sort(fristFørst).slice(0, 3), t => t.tittel);
-    seksjon('Milepæler', åpneM.slice().sort(fristFørst).slice(0, 3), o => o.beskrivelse);
+    seksjon('Neste steg', åpneT.filter(t => !_venter(t)).sort(fristFørst).slice(0, 3), t => t.tittel, 'todo', 'to-do-ene');
+    seksjon('Milepæler', åpneM.slice().sort(fristFørst).slice(0, 3), o => o.beskrivelse, 'oppgaver', 'milepælene');
 
     // Siste møter fra vaulten (v6.17), som lenker til referatene i Obsidian.
     const moter = _moterFor(p.id).slice(0, 3);
@@ -5278,7 +5287,7 @@
   // ── Oversikt (v6.18): fanene fra arbeidsoversikten i vaulten ─────────────
   // Notatet med `oversikt: true` (arbeidsoversikt.md) kommer gjennom køen som
   // vault/oversikt, i samme form som kortene på Start. Hver ##-overskrift blir
-  // en fane; det som står før den første, står over fanene. Et punkt som lenker
+  // en fane; det som står før den første, og vanlige avsnitt, vises ikke. Et punkt som lenker
   // til README-en til et aktivt prosjekt (p.notatSti), blir prosjektkortet.
   // Resten vises som i notatet, med lenker
   // som åpner Obsidian. Valgt fane huskes på enheten (oversikt_fane, ikke lp_).
@@ -5320,14 +5329,11 @@
     const dok = _oversiktDok();
     if (!dok) { _oversiktEtterType(cont, aktive, data); return; }
     let { innledning, faner } = _oversiktFaner(dok);
-    if (!faner.length) { faner = [{ navn: dok.tittel || 'Arbeidsoversikt', blokker: innledning }]; innledning = []; }
+    if (!faner.length) faner = [{ navn: dok.tittel || 'Arbeidsoversikt', blokker: innledning }];
     const vaultBoks = blokker => _lagVaultInnhold({ ...dok, blokker, oppdatert: null });
-
-    if (innledning.length) {
-      const inn = vaultBoks(innledning);
-      inn.classList.add('oversikt-innledning');
-      cont.appendChild(inn);
-    }
+    // Det som står før den første overskriften, og vanlige avsnitt, er notater
+    // til Obsidian og vises ikke her (v6.21): Oversikt viser punktene og
+    // underoverskriftene under hver fane.
 
     // Fanene, og en lenke som åpner notatet i Obsidian. Uten tall (v6.19), så de får plass på én linje.
     const valgt = _lsLes(OVERSIKT_FANE);
@@ -5364,7 +5370,8 @@
     innhold.setAttribute('role', 'tabpanel');
     let grid = null, tekst = [];
     const tømTekst = () => { if (tekst.length) innhold.appendChild(vaultBoks(tekst)); tekst = []; };
-    fane.blokker.forEach(b => {
+    const vises = fane.blokker.filter(b => b && b.t !== 'p');
+    vises.forEach(b => {
       const treff = _punktProsjekt(b, aktive);
       if (!treff) { grid = null; tekst.push(b); return; }
       tømTekst();
@@ -5372,7 +5379,7 @@
       grid.appendChild(_lagStatusKort(treff, data.get(treff.id)));
     });
     tømTekst();
-    if (!fane.blokker.length) innhold.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingenting under denne overskriften i notatet ennå.</div>');
+    if (!vises.length) innhold.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingenting under denne overskriften i notatet ennå.</div>');
     cont.appendChild(innhold);
 
     // Aktive prosjekter som ikke står i notatet, ville ellers vært usynlige her.
