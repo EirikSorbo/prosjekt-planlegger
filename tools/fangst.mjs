@@ -462,10 +462,11 @@ if (visKo) {
   console.log(dokumenter.length + (dokumenter.length === 1 ? ' forespørsel venter' : ' forespørsler venter') + ' på at appen åpnes:');
   for (const d of dokumenter) {
     const f = Object.fromEntries(Object.entries(d.fields || {}).map(([k, v]) => [k, utpakk(v)]));
-    const hva = f.type || 'fangst', tekst = f.tittel || f.tekst || f.navn || f.dato || f.notatSti || f.malId || '';
-    const niva = Number(f.krevNiva || 0);
+    const hva = f.type || 'fangst', tekst = f.tittel || f.tekst || f.navn || f.dato || f.notatSti || f.nokkel || f.malId || '';
+    // Appversjonen som innførte hvert kønivå over 5 (se KO_NIVA i appen).
+    const versjon = { 6: 'v6.13', 7: 'v6.17', 8: 'v6.18', 9: 'v6.26' }[Number(f.krevNiva || 0)];
     console.log('  ' + hva + (tekst ? ': ' + String(tekst).slice(0, 80) : '')
-      + (niva > 5 ? ' (krever appen v6.13 eller nyere)' : '') + ', ' + (alder(f.opprettet || d.createTime) || 'ukjent alder'));
+      + (versjon ? ' (krever appen ' + versjon + ' eller nyere)' : '') + ', ' + (alder(f.opprettet || d.createTime) || 'ukjent alder'));
   }
   process.exit(0);
 }

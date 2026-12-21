@@ -485,7 +485,7 @@ async function sendNotatForesporsel(n, token, { p, notatSti }, vaultNavn) {
 }
 
 // ── Vaulten på Start (v6.17) ────────────────────────────────────────────────
-// Tre slags innhold går til appen gjennom køen (type 'vault', kønivå 7 og 8) og
+// Fire slags innhold går til appen gjennom køen (type 'vault', kønivå 7, 8 og 9) og
 // lagres i brukere/<uid>/vault/<nøkkel>:
 // - kort-<navn>: et notat med `startside: true` i frontmatteren, omgjort til
 //   enkle blokker (overskrifter, punkter, avsnitt) med lenker som stier i

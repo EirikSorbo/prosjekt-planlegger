@@ -41,6 +41,13 @@ Obsidian-vaulten «Jobb-hjernen»:
   åpner README-en i Obsidian. `node tools/vault-synk.mjs --torr` viser hva som
   ville blitt sendt; `fangst.mjs --notater "sti/README.md" --prosjekt N` og
   `--fjern-notater --prosjekt N` gjør det for hånd.
+- **Docs i Claude (kønivå 9, appen v6.26+):** punktene i delen
+  `## Docs i Claude` i et notat i vaulten (`- [Tittel](https://claude.ai/artifact/<id>)`,
+  hoveddokumentet først) sender `vault-synk.mjs` som vault-nøkkelen `docs`.
+  Appen viser hoveddokumentet som en knapp ved siden av bok-knappen (toppstripen,
+  kortene under Oversikt og oppsummeringssiden) og alle dokumentene på
+  oppsummeringssiden. Bare id og tittel sendes; appen bygger adressen selv.
+  `node tools/vault-synk.mjs --vault-json` viser hva som ville blitt sendt.
 - **Kill switch:** deaktiver Claude-brukeren i Firebase-konsollen
   (Authentication → Users → ⋮ → Disable account), så er all tilgang død.
 
