@@ -2439,9 +2439,7 @@
     .op-hode { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0 0 0.375rem; }
     .op-prikk { width: 0.875rem; height: 0.875rem; margin-top: 0.5rem; }
     .op-navn { flex: 1; min-width: 0; margin: 0; font-family: var(--font-ui); font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: var(--blekk); overflow-wrap: anywhere; }
-    .op-meta { display: flex; flex-direction: column; gap: 0.125rem; margin: 0 0 0.875rem 1.625rem; }
-    .op-maal { margin: -0.25rem 0 1.25rem 1.625rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.5; color: var(--blekk); }
-    .op-maal .status-etikett { display: inline; margin-right: 0.5rem; }
+    .op-meta { display: flex; flex-direction: column; gap: 0.125rem; margin: 0 0 1.25rem 1.625rem; }
     .op-om { margin: 0 0 1.25rem 1.625rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.5; color: var(--dempet); }
     .op-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 0.875rem; align-items: start; }
     .op-seksjon {
@@ -2767,7 +2765,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.24</div>
+<div class="versjon">Prosjekt-planlegger v6.25</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -5530,7 +5528,7 @@
     gjør();
   }
 
-  // Oppsummeringssiden. For et prosjekt: sluttdato, mål og en telling øverst,
+  // Oppsummeringssiden. For et prosjekt: sluttdato og en telling øverst,
   // så to-dos (og det som venter på svar), milepæler, leveranser, møter fra
   // vaulten, det som er gjort nylig og underpunktene i arbeidsoversikten.
   // To-dos og milepæler vises alltid (med «Ingen …» når de er tomme), resten
@@ -5633,7 +5631,7 @@
     const tidligere = A.filter(a => slutt(a) < iDag).sort((a, b) => b.dato.localeCompare(a.dato));
     const st = _prosjektStatus(p.id);
 
-    // Sluttdato, en telling og målet
+    // Sluttdato og en telling. Målet vises ikke (v6.25, som på kortene); det står i prosjektvinduet.
     const meta = document.createElement('div');
     meta.className = 'op-meta';
     const linje = (tekst, kl) => { const l = document.createElement('div'); l.className = 'status-linje' + (kl ? ' ' + kl : ''); l.textContent = tekst; meta.appendChild(l); };
@@ -5651,15 +5649,6 @@
     if (st.forfalt) { const o = document.createElement('span'); o.className = 'over'; o.textContent = st.forfalt + ' forfalt'; tl.append(' · ', o); }
     meta.appendChild(tl);
     side.appendChild(meta);
-    if (p.maal) {
-      const m = document.createElement('p');
-      m.className = 'op-maal';
-      const e = document.createElement('span');
-      e.className = 'status-etikett';
-      e.textContent = 'Mål';
-      m.append(e, p.maal);
-      side.appendChild(m);
-    }
 
     const grid = document.createElement('div');
     grid.className = 'op-grid';
