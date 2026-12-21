@@ -11,8 +11,9 @@
 // så appen kan vise en knapp til notatene. Ingenting skrives direkte, og en
 // forespørsel som allerede venter i køen sendes ikke på nytt. Samme vei går
 // innholdet til Start (v6.17): notater med `startside: true` og de siste
-// møtene i hvert koblet prosjekt (se «Vaulten på Start»), og fra v6.18
-// arbeidsoversikten til Oversikt (notatet med `oversikt: true`).
+// møtene i hvert koblet prosjekt (se «Vaulten på Start»), fra v6.18
+// arbeidsoversikten til Oversikt (notatet med `oversikt: true`), og fra v6.26
+// lenkene i delen «## Docs i Claude» i notatene (se docsFra).
 //
 // Kjøres av launchd hvert kvarter (se no.eiriksorbo.prosjekt-planlegger-synk.plist)
 // og manuelt/av Claude ved behov. Uten nokkel.json avslutter den stille
@@ -23,7 +24,7 @@
 //   node vault-synk.mjs --json     skriv rådata til stdout i stedet (for Claude)
 //   node vault-synk.mjs --torr     vis hva som ville blitt sendt til appen; endrer ingenting
 //   node vault-synk.mjs --uten-notater   som vanlig, men uten å sende noe til appen
-//   node vault-synk.mjs --vault-json     vis innholdet vaulten gir appen (kort, møter, oversikt), uten innlogging
+//   node vault-synk.mjs --vault-json     vis innholdet vaulten gir appen (kort, møter, oversikt, docs), uten innlogging
 //   node vault-synk.mjs --demo     testdata, skrives til $TMPDIR/prosjekt-planlegger-demo
 //   node vault-synk.mjs --maal DIR overstyr målmappe (sender ikke notatlenker)
 //
@@ -353,6 +354,50 @@ function fmListe(fm, navn) {
 }
 const fmTagger = fm => fmListe(fm, 'tags');
 
+// Docs i Claude (v6.26): et notat kan ha en del med lenker til dokumenter i
+// Claude, som appen viser som en knapp ved siden av Obsidian-knappen og som en
+// liste på oppsummeringssiden. Det første dokumentet er hoveddokumentet, det
+// knappen åpner:
+//   ## Docs i Claude
+//   - [Tittel](https://claude.ai/artifact/<id>)
+// Overskriften kan også være «Docs» eller «Claude Docs», på hvilket nivå som
+// helst; delen går til neste overskrift på samme eller høyere nivå. Bare id og
+// tittel sendes; appen bygger adressen selv. Andre lenker i delen overses.
+const DOCS_OVERSKRIFT = /^(#{1,6})[ \t]+(?:docs(?:[ \t]+i[ \t]+claude)?|claude[ \t]+docs)[ \t]*$/i;
+const ARTIFACT_URL = /^https:\/\/claude\.ai\/(?:code\/)?artifact\/(?:[^\/?#\s]*-)?([A-Za-z0-9]{12,40})(?:[\/?#]\S*)?$/;
+const MAKS_DOCS = 20;
+function docsFra(kropp) {
+  const ut = [], sett = new Set();
+  let nivå = 0, iKode = false;
+  for (const rå of kropp.split(/\r?\n/)) {
+    if (/^\s*(```|~~~)/.test(rå)) { iKode = !iKode; continue; }
+    if (iKode) continue;
+    const h = rå.match(/^(#{1,6})[ \t]+/);
+    if (h) {
+      const m = rå.trim().match(DOCS_OVERSKRIFT);
+      if (m) nivå = m[1].length;
+      else if (nivå && h[1].length <= nivå) nivå = 0;
+      continue;
+    }
+    if (!nivå) continue;
+    const li = rå.match(/^[ \t]*[-*+][ \t]+(?:\[[ xX]\][ \t]+)?(.*)$/);
+    if (!li) continue;
+    let tittel = '', url = '';
+    const md = li[1].match(/\[([^\]]+)\]\(<?([^)\s>]+)>?(?:[ \t]+["'][^"']*["'])?\)/);
+    if (md) { tittel = md[1]; url = md[2]; }
+    else {
+      const b = li[1].match(/https:\/\/\S+/);
+      if (b) { url = b[0].replace(/[).,;:]+$/, ''); tittel = li[1].replace(b[0], '').replace(/^[\s:–-]+|[\s:–-]+$/g, ''); }
+    }
+    const m = url.match(ARTIFACT_URL);
+    if (!m || sett.has(m[1])) continue;
+    sett.add(m[1]);
+    ut.push({ t: tittel.replace(/\*\*|__|[*`]/g, '').trim().slice(0, 200), id: m[1] });
+    if (ut.length >= MAKS_DOCS) break;
+  }
+  return ut;
+}
+
 // Én runde gjennom vaulten (uten OneNote-importen og malene) som finner:
 // - koblinger: README.md med planlegger-felt, Map prosjekt-id → sti i vaulten.
 //   To README-er med samme id er en feil i vaulten; da sendes ingenting for den.
@@ -361,8 +406,9 @@ const fmTagger = fm => fmListe(fm, 'tags');
 //   Overskriftene i `oversikt-uten: [..]` blir ikke faner (v6.19).
 // - moter: notater med taggen mote (møtereferat), med dato fra filnavnet
 //   (ÅÅÅÅ-MM-DD-…) eller created.
+// - docs (v6.26): Map sti → docs-lenkene i notatet (se docsFra), utenom archive/.
 function skannVault(vault) {
-  const koblinger = new Map(), dobbel = new Set(), startkort = [], moter = [], oversikt = [];
+  const koblinger = new Map(), dobbel = new Set(), startkort = [], moter = [], oversikt = [], docs = new Map();
   const hopp = rel => rel.split('/').some(d => d.startsWith('.')) || rel === 'sources/onenote' || rel === 'templates';
   const gå = rel => {
     let innhold;
@@ -382,6 +428,7 @@ function skannVault(vault) {
         if (id) { if (koblinger.has(id)) dobbel.add(id); else koblinger.set(id, sti); }
       }
       const tittel = fmVerdi(fm, 'title') || e.name.replace(/\.md$/, '');
+      if (!sti.startsWith('archive/')) { const d = docsFra(kropp); if (d.length) docs.set(sti, d); }
       if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'startside') || '')) startkort.push({ sti, tittel, kropp });
       if (/^(true|ja|yes)$/i.test(fmVerdi(fm, 'oversikt') || '')) oversikt.push({ sti, tittel, kropp, uten: fmListe(fm, 'oversikt-uten') });
       if (fmTagger(fm).includes('mote')) {
@@ -395,7 +442,7 @@ function skannVault(vault) {
     console.log('advarsel: flere README-er har planlegger: ' + id + ' (' + koblinger.get(id) + ' m.fl.); sender ingen notatlenke for den');
     koblinger.delete(id);
   }
-  return { koblinger, startkort, moter, oversikt };
+  return { koblinger, startkort, moter, oversikt, docs };
 }
 
 // Forespørslene som trengs: for hvert prosjekt der appens lenke ikke er den
@@ -448,6 +495,9 @@ async function sendNotatForesporsel(n, token, { p, notatSti }, vaultNavn) {
 // - oversikt (v6.18, kønivå 8): notatet med `oversikt: true`, i samme form som
 //   et kort. Hver ##-overskrift blir en fane under Oversikt, og et punkt som
 //   lenker til README-en til et prosjekt i appen, blir prosjektkortet.
+// - docs (v6.26, kønivå 9): docs-lenkene per notat, { notater: [{ sti, docs:
+//   [{ t, id }] }] }. En liste og ikke et objekt med stiene som nøkler, så
+//   punktum og skråstrek i stiene aldri blir feltnavn i Firestore.
 // Bare det som er endret, sendes (sammenlignet med en hash av innholdet), og
 // et kort som ikke lenger finnes, tas bort.
 
@@ -563,6 +613,8 @@ function vaultInnhold(skann, prosjekter, vaultNavn) {
     if (liste.length) perProsjekt[pid] = liste;
   }
   ut.set('moter', { vault: vaultNavn, prosjekter: perProsjekt });
+  ut.set('docs', { vault: vaultNavn, notater: [...(skann.docs || new Map())]
+    .sort((a, b) => a[0].localeCompare(b[0])).slice(0, 500).map(([sti, docs]) => ({ sti, docs })) });
   return ut;
 }
 
@@ -598,8 +650,9 @@ async function sendVaultForesporsel(n, token, f) {
     kilde: { stringValue: 'vault-synk' },
     opprettet: { stringValue: new Date().toISOString() },
     type: { stringValue: 'vault' },
-    // Oversikt kom i v6.18 (kønivå 8): en eldre app kjenner ikke nøkkelen og lar den vente.
-    krevNiva: { integerValue: f.nøkkel === 'oversikt' ? '8' : '7' },
+    // Oversikt kom i v6.18 (kønivå 8) og docs i v6.26 (kønivå 9): en eldre app
+    // kjenner ikke nøkkelen og lar den vente.
+    krevNiva: { integerValue: f.nøkkel === 'docs' ? '9' : f.nøkkel === 'oversikt' ? '8' : '7' },
     nokkel: { stringValue: f.nøkkel }
   };
   if (f.fjern) felter.fjern = { booleanValue: true };
