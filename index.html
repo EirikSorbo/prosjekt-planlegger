@@ -2404,6 +2404,76 @@
     .status-lev-merke {
       width: 1.375rem; height: 1.375rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--kat, var(--blekk));
     }
+    /* ── Fanen «Oversikt» og oppsummeringssiden (v6.24) ── */
+    .ov-indeks { columns: 15rem; column-gap: 2rem; }
+    .ov-gruppe { break-inside: avoid; margin: 0 0 1.5rem; }
+    .ov-gruppe-navn {
+      display: block; margin: 0 0 0.25rem; padding: 0.125rem 0.5rem; background: none; border: 0; border-radius: var(--hjorne); text-align: left;
+      font-family: var(--font-mono); font-size: 0.6875rem; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--dempet);
+    }
+    button.ov-gruppe-navn { cursor: pointer; }
+    button.ov-gruppe-navn:hover { color: var(--blekk); }
+    .ov-under { margin: 0.5rem 0 0.125rem 0.5rem; font-size: 0.75rem; font-style: italic; color: var(--dempet); }
+    .ov-rad {
+      display: flex; align-items: flex-start; gap: 0.625rem; width: 100%; padding: 0.375rem 0.5rem; background: none; border: 0;
+      border-radius: var(--hjorne); cursor: pointer; text-align: left; font-family: var(--font-ui); font-size: 0.9375rem; font-weight: 600; color: var(--blekk);
+    }
+    .ov-rad:hover { background: var(--hover-mork); }
+    .ov-rad:focus-visible, .op-rad:focus-visible, .op-sti button:focus-visible, .ov-gruppe-navn:focus-visible { outline: 2px solid var(--aksent); outline-offset: -2px; }
+    .ov-rad.ikke-prosjekt { font-weight: 500; color: var(--dempet); }
+    .ov-rad.ikke-prosjekt:hover { color: var(--blekk); }
+    .ov-prikk { width: 0.625rem; height: 0.625rem; margin-top: calc(0.65em - 0.3125rem); }   /* ved første linje når navnet brytes */
+    .ov-pil { margin-top: calc(0.65em - 7px); }
+    .status-prikk.tom { background: transparent; box-shadow: inset 0 0 0 2px var(--dempet); }
+    .ov-navn { flex: 1; min-width: 0; line-height: 1.3; }
+    .ov-pil { flex-shrink: 0; color: var(--dempet); opacity: 0; transition: opacity .15s; }
+    .ov-rad:hover .ov-pil, .ov-rad:focus-visible .ov-pil { opacity: 1; }
+    .op-sti { display: flex; align-items: center; flex-wrap: wrap; gap: 0.25rem; margin: 0 0 0.875rem; font-size: 0.8125rem; }
+    .op-sti button {
+      display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.375rem; background: none; border: 0;
+      border-radius: var(--hjorne); cursor: pointer; font-family: var(--font-ui); font-size: 0.8125rem; font-weight: 600; color: var(--dempet);
+    }
+    .op-sti button:first-child { margin-left: -0.375rem; }
+    .op-sti button:hover { color: var(--blekk); background: var(--hover-mork); }
+    .op-sti-skille { color: var(--dempet); }
+    .op-hode { display: flex; align-items: flex-start; gap: 0.75rem; margin: 0 0 0.375rem; }
+    .op-prikk { width: 0.875rem; height: 0.875rem; margin-top: 0.5rem; }
+    .op-navn { flex: 1; min-width: 0; margin: 0; font-family: var(--font-ui); font-size: 1.5rem; font-weight: 800; line-height: 1.2; color: var(--blekk); overflow-wrap: anywhere; }
+    .op-meta { display: flex; flex-direction: column; gap: 0.125rem; margin: 0 0 0.875rem 1.625rem; }
+    .op-maal { margin: -0.25rem 0 1.25rem 1.625rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.5; color: var(--blekk); }
+    .op-maal .status-etikett { display: inline; margin-right: 0.5rem; }
+    .op-om { margin: 0 0 1.25rem 1.625rem; max-width: 46rem; font-size: 0.875rem; line-height: 1.5; color: var(--dempet); }
+    .op-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(20rem, 100%), 1fr)); gap: 0.875rem; align-items: start; }
+    .op-seksjon {
+      min-width: 0; padding: 0.75rem 0.875rem 0.875rem; background: var(--papir-lys); border: var(--ramme);
+      border-radius: var(--hjorne); box-shadow: var(--skygge);
+    }
+    .op-seksjon-hode { display: flex; align-items: baseline; gap: 0.5rem; margin: 0 0 0.375rem; }
+    .op-seksjon-tittel { margin: 0 0 0.375rem; font-family: var(--font-ui); font-size: 0.9375rem; font-weight: 700; color: var(--blekk); }
+    .op-seksjon-hode .op-seksjon-tittel { margin: 0; }
+    .op-antall { font-family: var(--font-mono); font-size: 0.75rem; color: var(--dempet); }
+    .op-handlinger { margin-left: auto; display: flex; gap: 0.125rem; }
+    .op-lenke {
+      padding: 0.125rem 0.375rem; background: none; border: 0; border-radius: var(--hjorne); cursor: pointer; white-space: nowrap;
+      font-family: var(--font-mono); font-size: 0.6875rem; color: var(--dempet); text-decoration: underline; text-underline-offset: 3px;
+    }
+    .op-lenke:hover { color: var(--blekk); background: var(--gul); }
+    .op-mer { margin: 0.25rem 0 0 0.0625rem; }
+    .op-rad {
+      display: grid; grid-template-columns: 4.5rem 1fr auto; align-items: baseline; gap: 0.625rem; width: 100%;
+      padding: 0.3125rem 0.375rem; background: none; border: 0; border-radius: var(--hjorne); text-align: left;
+      font-family: var(--font-ui); font-size: 0.8125rem; line-height: 1.4; color: var(--blekk);
+    }
+    button.op-rad { cursor: pointer; }
+    button.op-rad:hover { background: var(--gul); }
+    .op-rad.dempet { color: var(--dempet); }
+    .op-dato { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--dempet); }
+    .op-dato.over { color: var(--fare); font-weight: 700; }
+    .op-tekst { min-width: 0; overflow-wrap: anywhere; }
+    .op-ekstra { font-family: var(--font-mono); font-size: 0.6875rem; color: var(--dempet); white-space: nowrap; }
+    .op-underetikett { margin: 0.75rem 0 0.125rem 0.375rem; }
+    .op-tom { padding: 0.25rem 0.375rem; font-size: 0.8125rem; color: var(--dempet); }
+    .op-notat .vault-innhold { padding: 0; }
     .pm-valgfri { font-weight: 400; color: var(--dempet); }
     .pm-kategori { margin: 0.25rem 0 0; font-size: 0.8125rem; line-height: 1.45; color: var(--dempet); }
 
@@ -2697,7 +2767,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.23</div>
+<div class="versjon">Prosjekt-planlegger v6.24</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -4428,6 +4498,7 @@
       else if (b.dataset.prosjekt) {
         if (_alleModus) settAlleModus(false);
         if (b.dataset.prosjekt !== aktivtProsjektId) byttProsjekt(b.dataset.prosjekt);
+        _følgOppsummering(b.dataset.prosjekt);
         renderRamme();
       }
     };
@@ -4869,6 +4940,7 @@
   requestAnimationFrame(() => _rullKant(document.querySelector('body > header .faner')));
   // Sidepanelet, fanene på mobil og tastene går hit.
   function gåTilDel(del) {
+    if (del === 'kalender') _oppsummering = null;   // Oversikt viser fanene, ikke en oppsummering
     if (del === 'kalender' || del === 'gjennomgang' || del === 'tidslinjer') {
       const sist = _lsLes(TIDSVISNING);
       _settKalVisning(del === 'kalender' ? 'status' : del === 'gjennomgang' ? 'gjennomgang'
@@ -4886,6 +4958,7 @@
     else                                   renderKalender();
   }
 
+  let _oppsummering = null;   // v6.24: elementet hvis oppsummering står under Oversikt ('p:<id>' / 'v:<sti>'), ellers null (fanene)
   let kalVisning = 'status'; // 'status' | 'gjennomgang' | 'tidslinje' | 'maaned' | 'uke' | 'naermer' (status fra v6.7, gjennomgang fra v6.11, naermer fra v6.18)
   let ukeOffset  = 0; // uker relativt til i dag
   let tidslinjeMnd = null; // null = ikke initialisert; settes til korteste zoom på første render
@@ -5080,13 +5153,13 @@
     const navn = document.createElement('button');
     navn.className = 'status-navn';
     navn.textContent = p.navn;
-    navn.title = 'Åpne to-do-ene i ' + p.navn;
+    navn.title = 'Oppsummeringen av ' + p.navn;
     const åpneListe = fane => {
       if (_alleModus) settAlleModus(false);
       if (p.id !== aktivtProsjektId) byttProsjekt(p.id);
       byttFane(fane);
     };
-    navn.onclick = () => åpneListe('todo');
+    navn.onclick = () => åpneOppsummering('p:' + p.id);   // v6.24
     const red = document.createElement('button');
     red.className = 'status-rediger';
     red.title = 'Navn, sluttdato og mål';
@@ -5176,6 +5249,7 @@
   // som åpner Obsidian. Valgt fane huskes på enheten (oversikt_fane, ikke lp_).
   // Uten notatet vises prosjektkortene etter type, som før v6.18.
   const OVERSIKT_FANE = 'oversikt_fane';
+  const OVERSIKT_ALLE = ':oversikt';   // lagret verdi for den første fanen, «Oversikt» (v6.24)
   function _oversiktDok() {
     const v = _vaultData();
     // Startkortet med samme notat brukes til vault/oversikt er kommet (overgangen til v6.18).
@@ -5235,6 +5309,11 @@
     if (!cont) return;
     cont.innerHTML = '';
     const aktive = prosjekter.filter(p => !p.arkivert);
+    // En oppsummering står i stedet for fanene; finnes ikke elementet lenger, fanene.
+    if (_oppsummering) {
+      if (_renderOppsummering(cont, aktive)) return;
+      _oppsummering = null;
+    }
     const data = _statusData(aktive);
     const dok = _oversiktDok();
     if (!dok) { _oversiktUtenNotat(cont, aktive, data); return; }
@@ -5246,19 +5325,22 @@
     // underoverskriftene under hver fane.
 
     // Fanene, og en lenke som åpner notatet i Obsidian. Uten tall (v6.19), så de får plass på én linje.
+    // Fra v6.24 står fanen «Oversikt» først: navnene på alt som står i fanene.
+    // Den er valgt når ingen annen er lagret, eller den lagrede er borte.
+    const alleFane = { navn: 'Oversikt', alle: true };
     const valgt = _lsLes(OVERSIKT_FANE);
-    const fane = faner.find(f => f.navn === valgt) || faner[0];
+    const fane = (valgt !== OVERSIKT_ALLE && faner.find(f => f.navn === valgt)) || alleFane;
     const rad = document.createElement('div');
     rad.className = 'oversikt-faner rull-kant';
     rad.setAttribute('role', 'tablist');
     rad.addEventListener('scroll', () => _rullKant(rad), { passive: true });
-    faner.forEach(f => {
+    [alleFane, ...faner].forEach(f => {
       const b = document.createElement('button');
       b.className = 'oversikt-fane-knapp' + (f === fane ? ' aktiv' : '');
       b.setAttribute('role', 'tab');
       b.setAttribute('aria-selected', f === fane ? 'true' : 'false');
       b.textContent = f.navn;
-      b.onclick = () => { _lsSett(OVERSIKT_FANE, f.navn); renderStatus(); };
+      b.onclick = () => { _lsSett(OVERSIKT_FANE, f.alle ? OVERSIKT_ALLE : f.navn); renderStatus(); };
       rad.appendChild(b);
     });
     const href = _vaultLenke(dok.sti, dok.vault);
@@ -5278,6 +5360,14 @@
     const innhold = document.createElement('div');
     innhold.className = 'oversikt-fane';
     innhold.setAttribute('role', 'tabpanel');
+    if (fane.alle) {
+      innhold.appendChild(_lagOversiktIndeks(_oversiktElementer(aktive)));
+      cont.appendChild(innhold);
+      const fot = _lagVaultInnhold({ ...dok, blokker: [] });
+      fot.classList.add('oversikt-fot');
+      cont.appendChild(fot);
+      return;
+    }
     let grid = null, tekst = [];
     const tømTekst = () => { if (tekst.length) innhold.appendChild(vaultBoks(tekst)); tekst = []; };
     const vises = fane.blokker.filter(b => b && b.t !== 'p');
@@ -5319,6 +5409,372 @@
     ny.textContent = '+ Nytt prosjekt';
     ny.onclick = () => åpneProsjektModal(null);
     cont.appendChild(ny);
+  }
+
+  // ── Fanen «Oversikt» og oppsummeringssiden (v6.24) ───────────────────────
+  // Et element er et punkt på øverste nivå under en ##-overskrift i
+  // arbeidsoversikten: et prosjekt i appen (lenken går til README-en) eller en
+  // annen linje (en artikkel, et notat). Underpunktene og underoverskriften
+  // (###) det står under, følger med. Samme prosjekt to steder: første vinner,
+  // som i _kategoriGrupper. Aktive prosjekter som ikke står i notatet, samles
+  // sist. Nøkkelen er 'p:<prosjekt-id>' eller 'v:<sti i vaulten>' (uten lenke:
+  // 'v:<teksten>').
+  function _oversiktElementer(aktive) {
+    const dok = _oversiktDok();
+    const grupper = [];
+    const sett = new Set();
+    if (dok) {
+      let { innledning, faner } = _oversiktFaner(dok);
+      if (!faner.length) faner = [{ navn: dok.tittel || 'Arbeidsoversikt', blokker: innledning }];
+      faner.forEach(f => {
+        const elementer = [];
+        let under = null, siste = null;
+        f.blokker.forEach(b => {
+          if (!b || !Array.isArray(b.d) || b.t === 'p') return;
+          if (b.t === 'u') { under = _blokkTekst(b.d) || null; siste = null; return; }
+          if (b.t !== 'li') return;
+          if (b.n) { if (siste) siste.underpunkter.push(b); return; }
+          siste = null;
+          const p = _punktProsjekt(b, aktive);
+          const lenke = b.d.find(x => x && typeof x.s === 'string' && x.s);
+          const tekst = _blokkTekst(b.d);
+          if (!p && !tekst) return;
+          const nøkkel = p ? 'p:' + p.id : 'v:' + (lenke ? lenke.s : tekst);
+          if (sett.has(nøkkel)) return;
+          sett.add(nøkkel);
+          siste = { nøkkel, p, tekst: p ? p.navn : tekst, sti: lenke ? lenke.s : null, vault: dok.vault,
+                    kategori: f.navn, under, underpunkter: [] };
+          elementer.push(siste);
+        });
+        grupper.push({ navn: f.navn, elementer });
+      });
+    }
+    const rest = aktive.filter(p => !sett.has('p:' + p.id)).map(p => ({ nøkkel: 'p:' + p.id, p, tekst: p.navn,
+      sti: null, vault: null, kategori: null, under: null, underpunkter: [] }));
+    if (rest.length) grupper.push({ navn: dok ? UTENFOR_ARBEIDSOVERSIKTEN : null, elementer: rest, utenfor: true });
+    return grupper;
+  }
+
+  const _PIL_HØYRE = '<svg class="ov-pil" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 6 15 12 9 18"/></svg>';
+  const _PIL_VENSTRE = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 6 9 12 15 18"/></svg>';
+
+  // Fanen «Oversikt»: bare navnene, gruppert som fanene, i spalter. Hvert navn
+  // åpner oppsummeringen; overskriften åpner fanen. Linjer som ikke er
+  // prosjekter i appen, har en tom prikk.
+  function _lagOversiktIndeks(grupper) {
+    const wrap = document.createElement('div');
+    wrap.className = 'ov-indeks';
+    grupper.forEach(g => {
+      if (!g.elementer.length) return;
+      const s = document.createElement('section');
+      s.className = 'ov-gruppe';
+      if (g.navn) {
+        const h = document.createElement(g.utenfor ? 'div' : 'button');
+        h.className = 'ov-gruppe-navn';
+        h.textContent = g.navn;
+        if (!g.utenfor) {
+          h.type = 'button';
+          h.title = 'Åpne fanen ' + g.navn;
+          h.onclick = () => { _lsSett(OVERSIKT_FANE, g.navn); renderStatus(); };
+        }
+        s.appendChild(h);
+      }
+      let under = null;
+      g.elementer.forEach(e => {
+        if (e.under !== under) {
+          under = e.under;
+          if (under) { const u = document.createElement('div'); u.className = 'ov-under'; u.textContent = under; s.appendChild(u); }
+        }
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ov-rad' + (e.p ? '' : ' ikke-prosjekt');
+        b.title = 'Oppsummeringen av ' + e.tekst;
+        const prikk = document.createElement('span');
+        prikk.className = 'status-prikk ov-prikk' + (e.p ? '' : ' tom');
+        if (e.p) prikk.style.setProperty('--kat', _farge(e.p.farge, 'var(--blekk)'));
+        const navn = document.createElement('span');
+        navn.className = 'ov-navn';
+        navn.textContent = e.tekst;
+        b.append(prikk, navn);
+        b.insertAdjacentHTML('beforeend', _PIL_HØYRE);
+        b.onclick = () => åpneOppsummering(e.nøkkel);
+        s.appendChild(b);
+      });
+      wrap.appendChild(s);
+    });
+    return wrap;
+  }
+
+  function åpneOppsummering(nøkkel) {
+    _oppsummering = nøkkel;
+    if (_aktivFane() !== 'kalender' || kalVisning !== 'status') { _settKalVisning('status'); byttFane('kalender'); return; }
+    renderStatus();
+    window.scrollTo(0, 0);
+  }
+  // Står en oppsummering framme når du velger et prosjekt i sidepanelet eller
+  // velgeren øverst, vises det prosjektets oppsummering.
+  function _følgOppsummering(pid) {
+    if (!_oppsummering || _aktivFane() !== 'kalender' || kalVisning !== 'status') return;
+    _oppsummering = 'p:' + pid;
+    renderStatus();
+    window.scrollTo(0, 0);
+  }
+  function _tilProsjektListe(p, fane) {
+    if (_alleModus) settAlleModus(false);
+    if (p.id !== aktivtProsjektId) byttProsjekt(p.id);
+    byttFane(fane);
+  }
+  function _iProsjekt(p, gjør) {
+    if (_alleModus) settAlleModus(false);
+    if (p.id !== aktivtProsjektId) byttProsjekt(p.id);
+    gjør();
+  }
+
+  // Oppsummeringssiden. For et prosjekt: sluttdato, mål og en telling øverst,
+  // så to-dos (og det som venter på svar), milepæler, leveranser, møter fra
+  // vaulten, det som er gjort nylig og underpunktene i arbeidsoversikten.
+  // To-dos og milepæler vises alltid (med «Ingen …» når de er tomme), resten
+  // bare når det finnes noe. Radene åpner lista i prosjektet. For en linje som
+  // ikke er et prosjekt: underpunktene og lenken til Obsidian.
+  // Returnerer false når elementet ikke finnes (lenger).
+  function _renderOppsummering(cont, aktive) {
+    let el = null;
+    for (const g of _oversiktElementer(aktive)) { el = g.elementer.find(e => e.nøkkel === _oppsummering); if (el) break; }
+    if (!el) return false;
+    const dok = _oversiktDok();
+    const p = el.p;
+    const iDag = _lokalDatoStr();
+    const side = document.createElement('div');
+    side.className = 'op-side';
+
+    // Stien tilbake: Oversikt / kategorien
+    const sti = document.createElement('nav');
+    sti.className = 'op-sti';
+    sti.setAttribute('aria-label', 'Tilbake til Oversikt');
+    const stiKnapp = (tekst, fane, pil) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      if (pil) b.innerHTML = _PIL_VENSTRE;
+      b.append(tekst);
+      b.onclick = () => { _oppsummering = null; _lsSett(OVERSIKT_FANE, fane); renderStatus(); window.scrollTo(0, 0); };
+      return b;
+    };
+    sti.appendChild(stiKnapp('Oversikt', OVERSIKT_ALLE, true));
+    if (dok && el.kategori) {
+      const s = document.createElement('span');
+      s.className = 'op-sti-skille';
+      s.textContent = '/';
+      sti.append(s, stiKnapp(el.kategori, el.kategori, false));
+    }
+    side.appendChild(sti);
+
+    // Navnet, notatene i Obsidian og blyanten
+    const hode = document.createElement('div');
+    hode.className = 'op-hode';
+    const prikk = document.createElement('span');
+    prikk.className = 'status-prikk op-prikk' + (p ? '' : ' tom');
+    if (p) prikk.style.setProperty('--kat', _farge(p.farge, 'var(--blekk)'));
+    const h = document.createElement('h2');
+    h.className = 'op-navn';
+    h.textContent = el.tekst;
+    hode.append(prikk, h);
+    const notat = p ? _notatLenke(p) : _vaultLenke(el.sti, el.vault);
+    if (notat) {
+      const a = document.createElement('a');
+      a.className = 'status-rediger';
+      a.href = notat;
+      a.title = 'Notatene i Obsidian';
+      a.setAttribute('aria-label', 'Åpne ' + el.tekst + ' i Obsidian');
+      a.innerHTML = _svgIkon('bok', 16);
+      hode.appendChild(a);
+    }
+    if (p) {
+      const red = document.createElement('button');
+      red.type = 'button';
+      red.className = 'status-rediger';
+      red.title = 'Navn, sluttdato og mål';
+      red.setAttribute('aria-label', 'Endre ' + p.navn);
+      red.innerHTML = _svgIkon('blyant', 16);
+      red.onclick = () => åpneProsjektModal(p.id);
+      hode.appendChild(red);
+    }
+    side.appendChild(hode);
+
+    const notatSeksjon = () => {
+      const s = document.createElement('section');
+      s.className = 'op-seksjon op-notat';
+      const t = document.createElement('h3');
+      t.className = 'op-seksjon-tittel';
+      t.textContent = 'Fra arbeidsoversikten';
+      s.append(t, _lagVaultInnhold({ ...(dok || {}), blokker: el.underpunkter, oppdatert: null }));
+      return s;
+    };
+
+    if (!p) {
+      const om = document.createElement('p');
+      om.className = 'op-om';
+      om.textContent = 'En linje i arbeidsoversikten, ikke et prosjekt i appen. Den har derfor ingen to-dos, milepæler eller leveranser her.';
+      side.appendChild(om);
+      if (el.underpunkter.length) { const g = document.createElement('div'); g.className = 'op-grid'; g.appendChild(notatSeksjon()); side.appendChild(g); }
+      cont.appendChild(side);
+      return true;
+    }
+
+    const d = p.id === aktivtProsjektId ? { todos, oppgaver, aktiviteter } : _hentProsjektData(p.id);
+    const fristFørst = (a, b) => (_erDato(a.frist) ? a.frist : '\uffff').localeCompare(_erDato(b.frist) ? b.frist : '\uffff');
+    const T = (Array.isArray(d.todos) ? d.todos : []).filter(t => t && !t.fullfort);
+    const egne = T.filter(t => !_venter(t)).sort(fristFørst);
+    const venter = T.filter(t => _venter(t)).sort((a, b) => String(_erDato(a.purreDato) ? a.purreDato : '\uffff').localeCompare(_erDato(b.purreDato) ? b.purreDato : '\uffff'));
+    const alleM = (Array.isArray(d.oppgaver) ? d.oppgaver : []).filter(o => o);
+    const M = alleM.filter(o => !o.fullfort).sort(fristFørst);
+    const A = (Array.isArray(d.aktiviteter) ? d.aktiviteter : []).filter(a => a && _erDato(a.dato));
+    const slutt = a => _erDato(a.datoTil) && a.datoTil > a.dato ? a.datoTil : a.dato;
+    const framover = A.filter(a => slutt(a) >= iDag).sort((a, b) => a.dato.localeCompare(b.dato));
+    const tidligere = A.filter(a => slutt(a) < iDag).sort((a, b) => b.dato.localeCompare(a.dato));
+    const st = _prosjektStatus(p.id);
+
+    // Sluttdato, en telling og målet
+    const meta = document.createElement('div');
+    meta.className = 'op-meta';
+    const linje = (tekst, kl) => { const l = document.createElement('div'); l.className = 'status-linje' + (kl ? ' ' + kl : ''); l.textContent = tekst; meta.appendChild(l); };
+    if (_erDato(p.sluttdato)) {
+      const igjen = _dagerFraIDag(p.sluttdato);
+      if (igjen < 0) linje('Sluttdatoen ' + _langDato(p.sluttdato) + ' er passert', 'over');
+      else linje('Slutt ' + _langDato(p.sluttdato) + ' · ' + _tidTil(igjen), 'frist');
+    }
+    const telling = [egne.length + (egne.length === 1 ? ' åpen to-do' : ' åpne to-dos'),
+                     M.length + (M.length === 1 ? ' milepæl' : ' milepæler'),
+                     framover.length + (framover.length === 1 ? ' leveranse framover' : ' leveranser framover')];
+    const tl = document.createElement('div');
+    tl.className = 'status-linje';
+    tl.textContent = telling.join(' · ');
+    if (st.forfalt) { const o = document.createElement('span'); o.className = 'over'; o.textContent = st.forfalt + ' forfalt'; tl.append(' · ', o); }
+    meta.appendChild(tl);
+    side.appendChild(meta);
+    if (p.maal) {
+      const m = document.createElement('p');
+      m.className = 'op-maal';
+      const e = document.createElement('span');
+      e.className = 'status-etikett';
+      e.textContent = 'Mål';
+      m.append(e, p.maal);
+      side.appendChild(m);
+    }
+
+    const grid = document.createElement('div');
+    grid.className = 'op-grid';
+    const seksjon = (tittel, antall, fane, ny) => {
+      const s = document.createElement('section');
+      s.className = 'op-seksjon';
+      const hd = document.createElement('div');
+      hd.className = 'op-seksjon-hode';
+      const t = document.createElement('h3');
+      t.className = 'op-seksjon-tittel';
+      t.textContent = tittel;
+      hd.appendChild(t);
+      if (antall) { const n = document.createElement('span'); n.className = 'op-antall'; n.textContent = antall; hd.appendChild(n); }
+      const hø = document.createElement('span');
+      hø.className = 'op-handlinger';
+      if (ny) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'op-lenke'; b.textContent = '+ Ny'; b.title = ny[0];
+        b.onclick = () => _iProsjekt(p, ny[1]);
+        hø.appendChild(b);
+      }
+      if (fane) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'op-lenke'; b.textContent = 'Hele lista'; b.title = 'Åpne lista i ' + p.navn;
+        b.onclick = () => _tilProsjektListe(p, fane);
+        hø.appendChild(b);
+      }
+      hd.appendChild(hø);
+      s.appendChild(hd);
+      grid.appendChild(s);
+      return s;
+    };
+    const rad = (s, dato, tekst, valg) => {
+      valg = valg || {};
+      const r = document.createElement(valg.fane ? 'button' : 'div');
+      r.className = 'op-rad' + (valg.dempet ? ' dempet' : '');
+      if (valg.fane) { r.type = 'button'; r.title = 'Åpne lista i ' + p.navn; r.onclick = () => _tilProsjektListe(p, valg.fane); }
+      const ds = document.createElement('span');
+      ds.className = 'op-dato' + (valg.over ? ' over' : '');
+      ds.textContent = dato || '';
+      const ts = document.createElement('span');
+      ts.className = 'op-tekst';
+      if (tekst instanceof Node) ts.appendChild(tekst); else ts.textContent = tekst || '(uten tittel)';
+      r.append(ds, ts);
+      if (valg.ekstra) { const e = document.createElement('span'); e.className = 'op-ekstra'; e.textContent = valg.ekstra; r.appendChild(e); }
+      s.appendChild(r);
+    };
+    const tom = (s, tekst) => { const e = document.createElement('div'); e.className = 'op-tom'; e.textContent = tekst; s.appendChild(e); };
+    const underEtikett = (s, tekst) => { const e = document.createElement('div'); e.className = 'status-etikett op-underetikett'; e.textContent = tekst; s.appendChild(e); };
+    const mer = (s, antall, vist, fane) => {
+      if (antall <= vist) return;
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'op-lenke op-mer';
+      b.textContent = (antall - vist) + ' til';
+      b.onclick = () => _tilProsjektListe(p, fane);
+      s.appendChild(b);
+    };
+    const MAKS = 6;
+
+    // To do (de du skal gjøre selv) og det som venter på svar
+    const sT = seksjon('To do', egne.length ? String(egne.length) : '', T.length ? 'todo' : null, ['Ny to-do i ' + p.navn, () => åpneTodoModal()]);
+    egne.slice(0, MAKS).forEach(t => rad(sT, _erDato(t.frist) ? _moteDato(t.frist) : '', t.tittel,
+      { fane: 'todo', over: _erDato(t.frist) && t.frist < iDag }));
+    mer(sT, egne.length, MAKS, 'todo');
+    if (!egne.length) tom(sT, venter.length ? 'Ingen du skal gjøre selv nå.' : 'Ingen åpne to-dos.');
+    if (venter.length) {
+      underEtikett(sT, 'Venter på svar');
+      venter.slice(0, 3).forEach(t => rad(sT, _erDato(t.purreDato) ? _moteDato(t.purreDato) : '', t.tittel,
+        { fane: 'todo', over: _purres(t, iDag), ekstra: _erDato(t.purreDato) ? 'purr' : '' }));
+      mer(sT, venter.length, 3, 'todo');
+    }
+
+    // Milepæler, med hvor mange av to-doene under som er gjort
+    const sM = seksjon('Milepæler', M.length ? String(M.length) : '', alleM.length ? 'oppgaver' : null, ['Ny milepæl i ' + p.navn, () => åpneOppgaveModal()]);
+    M.slice(0, MAKS).forEach(o => {
+      const under = (Array.isArray(d.todos) ? d.todos : []).filter(t => t && t.oppgaveId === o.id);
+      rad(sM, _erDato(o.frist) ? _moteDato(o.frist) : '', o.beskrivelse,
+        { fane: 'oppgaver', over: _erDato(o.frist) && o.frist < iDag, ekstra: under.length ? under.filter(t => t.fullfort).length + '/' + under.length : '' });
+    });
+    mer(sM, M.length, MAKS, 'oppgaver');
+    if (!M.length) tom(sM, alleM.length ? 'Alle milepælene er nådd.' : 'Ingen milepæler.');
+
+    // Leveranser: de neste; ellers de siste som har vært
+    if (A.length) {
+      const sL = seksjon('Leveranser', framover.length ? String(framover.length) : '', 'liste');
+      const datoTekst = a => _moteDato(a.dato) + (slutt(a) !== a.dato ? '–' + _moteDato(slutt(a)) : '');
+      framover.slice(0, 5).forEach(a => rad(sL, datoTekst(a), a.tittel || a.navn, { fane: 'liste', ekstra: erResultatType(a) ? 'resultat' : '' }));
+      mer(sL, framover.length, 5, 'liste');
+      if (!framover.length) {
+        tom(sL, 'Ingen leveranser framover.');
+        underEtikett(sL, 'Siste');
+        tidligere.slice(0, 3).forEach(a => rad(sL, datoTekst(a), a.tittel || a.navn, { fane: 'liste', dempet: true }));
+      }
+    }
+
+    // Møtene fra vaulten, som lenker til referatene i Obsidian
+    const moter = _moterFor(p.id);
+    if (moter.length) {
+      const sMo = seksjon('Møter', '', null);
+      moter.slice(0, 5).forEach(m => rad(sMo, _moteDato(m.dato), _lagLenke(m.tittel, m.sti, _moteVault())));
+    }
+
+    // Gjort nylig: fullført-loggen i prosjektet, nyeste først
+    const logg = _parseSafe(_lsLes('lp_' + p.id + '_flog'), []);
+    const gjort = (Array.isArray(logg) ? logg : []).filter(x => x && _erDato(x.dato) && typeof x.tittel === 'string' && x.tittel)
+      .map((x, i) => [x, i]).sort((a, b) => b[0].dato.localeCompare(a[0].dato) || b[1] - a[1]).map(x => x[0]).slice(0, 5);
+    if (gjort.length) {
+      const sG = seksjon('Gjort nylig', '', null);
+      gjort.forEach(x => rad(sG, _moteDato(x.dato), x.tittel, { dempet: true, ekstra: x.type === 'oppgave' ? 'milepæl' : '' }));
+    }
+
+    if (el.underpunkter.length) grid.appendChild(notatSeksjon());
+    side.appendChild(grid);
+    cont.appendChild(side);
+    return true;
   }
 
   // Generer 2-4 logiske zoom-nivåer (måneder) basert på prosjektlengden
@@ -12029,7 +12485,7 @@
       check.textContent = '✓';
       el.appendChild(check);
     }
-    el.onclick = e => { e.stopPropagation(); meny.style.display = 'none'; if (_alleModus) settAlleModus(false); if (p.id !== aktivtProsjektId) byttProsjekt(p.id); };
+    el.onclick = e => { e.stopPropagation(); meny.style.display = 'none'; if (_alleModus) settAlleModus(false); if (p.id !== aktivtProsjektId) byttProsjekt(p.id); _følgOppsummering(p.id); };
     meny.appendChild(el);
   }
 
