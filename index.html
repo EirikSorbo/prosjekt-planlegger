@@ -2770,7 +2770,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.26</div>
+<div class="versjon">Prosjekt-planlegger v6.27</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -3723,7 +3723,7 @@
     const docs = _alleAktiv() ? [] : _docsFor((hentAktivtProsjekt() || {}).notatSti);
     dk.style.display = docs.length ? '' : 'none';
     if (docs.length) {
-      dk.href = docs[0].url;
+      _settDocsMål(dk, docs[0]);
       dk.title = _docsTittel(docs);
       dk.setAttribute('aria-label', 'Åpne ' + docs[0].t + ' i Claude');
     } else dk.removeAttribute('href');
@@ -5632,7 +5632,7 @@
       return s;
     };
 
-    // Alle docs-ene, hoveddokumentet først. Lenkene åpner Claude i en ny fane.
+    // Alle docs-ene, hoveddokumentet først. Lenkene åpner Claude-appen (v6.27).
     const docsSeksjon = () => {
       const s = document.createElement('section');
       s.className = 'op-seksjon op-docs';
@@ -5652,7 +5652,7 @@
         ik.innerHTML = _svgIkon('docs', 13);
         const ts = document.createElement('span');
         ts.className = 'op-tekst';
-        ts.appendChild(_lagNettLenke(dc.t, dc.url));
+        ts.appendChild(_lagDocsLenke(dc));
         r.append(ik, ts);
         if (i === 0 && docs.length > 1) { const e = document.createElement('span'); e.className = 'op-ekstra'; e.textContent = 'hoved'; r.appendChild(e); }
         s.appendChild(r);
@@ -7414,6 +7414,14 @@
   // hoveddokumentet. Adressen bygges her fra id-en, så innholdet kan aldri
   // sette en vilkårlig lenke. Leser vault_cache direkte, fordi toppfeltet kan
   // tegnes før konstantene her nede er satt.
+  // v6.27: docs åpnes i Claude-appen, ikke i nettleseren. På Mac med
+  // claude://claude.ai/artifact/<id>, samme adresse som claude.ai selv bruker
+  // for «åpne i appen». På iPhone og iPad (iPad sier Macintosh, men har
+  // berøringsskjerm) med den vanlige https-adressen, som iOS sender til
+  // Claude-appen (universell lenke for /artifact/). Ellers nettleseren.
+  function _docsIApp() {
+    return /Macintosh/.test(navigator.userAgent || '') && !(navigator.maxTouchPoints > 1);
+  }
   function _docsFor(sti) {
     if (typeof sti !== 'string' || !sti) return [];
     const d = (_parseSafe(_lsLes('vault_cache'), null) || {}).docs;
@@ -7421,7 +7429,23 @@
     if (!n || !Array.isArray(n.docs)) return [];
     return n.docs.filter(x => x && typeof x.id === 'string' && /^[A-Za-z0-9]{12,40}$/.test(x.id)).slice(0, 20)
       .map(x => ({ t: typeof x.t === 'string' && x.t.trim() ? x.t.trim().slice(0, 200) : 'Dokument i Claude',
-                   url: 'https://claude.ai/artifact/' + x.id }));
+                   app: _docsIApp(),
+                   url: (_docsIApp() ? 'claude://claude.ai/artifact/' : 'https://claude.ai/artifact/') + x.id }));
+  }
+  // En lenke til et dokument: claude:// åpner appen i samme vindu (en ny fane
+  // ville bare stått tom), https åpnes i en ny fane.
+  function _settDocsMål(a, dc) {
+    a.href = dc.url;
+    if (dc.app) { a.removeAttribute('target'); a.removeAttribute('rel'); }
+    else { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
+  }
+  function _lagDocsLenke(dc) {
+    const a = document.createElement('a');
+    a.className = 'vault-lenke';
+    _settDocsMål(a, dc);
+    a.title = dc.app ? 'Åpne i Claude-appen' : 'Åpne i Claude';
+    a.textContent = dc.t;
+    return a;
   }
   function _docsTittel(docs) {
     return 'Docs i Claude: ' + docs[0].t + (docs.length > 1 ? ' (og ' + (docs.length - 1) + ' til på oppsummeringssiden)' : '');
@@ -7429,9 +7453,7 @@
   function _lagDocsKnapp(docs, sz) {
     const a = document.createElement('a');
     a.className = 'status-rediger';
-    a.href = docs[0].url;
-    a.target = '_blank';
-    a.rel = 'noopener noreferrer';
+    _settDocsMål(a, docs[0]);
     a.title = _docsTittel(docs);
     a.setAttribute('aria-label', 'Åpne ' + docs[0].t + ' i Claude');
     a.innerHTML = _svgIkon('docs', sz);
