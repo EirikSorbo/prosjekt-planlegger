@@ -2302,6 +2302,17 @@
        Sidepanelet grupperer prosjektene etter type. Prosjektkortene står under
        Oversikt (i fanene fra v6.18), «Nærmer seg» under Tidslinjer. */
     .sp-type { margin-top: 0.875rem; font-size: 0.6875rem; }
+    /* Kategorien som knapp med trekant (v6.23). Trekanten står i venstremargen,
+       så navnet flukter med «Dine prosjekter» over. */
+    .sp-kat { display: flex; align-items: center; gap: 0.375rem; width: 100%; margin-left: 0; margin-right: 0; padding: 0.25rem 1.125rem 0.25rem 0.25rem;
+      border: 0; border-radius: var(--hjorne); background: none; cursor: pointer; text-align: left; }
+    .sp-kat:hover { color: var(--blekk); background: var(--hover-mork); }
+    .sp-trekant { flex-shrink: 0; width: 0.5rem; height: 0.5rem; transition: transform .15s ease; }
+    .sp-kat[aria-expanded="false"] .sp-trekant { transform: rotate(-90deg); }
+    .sp-kat-navn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sp-kat-info { display: flex; align-items: center; gap: 0.375rem; letter-spacing: 0; }
+    .sp-kat[aria-expanded="true"] .sp-kat-info { display: none; }
+    .sp-kat-liste[hidden] { display: none; }
     .sp-neste.stille { color: var(--varsel); }
     .status-band { margin: 0 0 2rem; }
     .status-hode { display: flex; align-items: baseline; justify-content: space-between; gap: 0.75rem; margin: 0 0 0.875rem; }
@@ -2686,7 +2697,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.22</div>
+<div class="versjon">Prosjekt-planlegger v6.23</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -4372,10 +4383,23 @@
     }
     // Gruppert etter kategoriene i arbeidsoversikten (v6.22), som fanene under
     // Oversikt. Linja under navnet: sluttdatoen hvis prosjektet har en, ellers
-    // neste milepæl.
+    // neste milepæl. Fra v6.23 kan hver kategori lukkes med trekanten; lukket
+    // viser overskriften antall prosjekter og forfalte. Hvilke som er lukket,
+    // huskes på enheten (_SP_LUKKET, etter navnet på overskriften).
     const grupper = _kategoriGrupper(aktive);
+    const lukket = _spLukket();
     grupper.forEach(gr => {
-      if (gr.navn && (grupper.length > 1 || gr.utenfor)) html += `<div class="sp-gruppe sp-type">${escapeHtml(gr.navn)}</div>`;
+      const medOverskrift = gr.navn && (grupper.length > 1 || gr.utenfor);
+      const åpen = !medOverskrift || !lukket.includes(gr.navn);
+      if (medOverskrift) {
+        const forfalt = gr.prosjekter.reduce((s, p) => s + (_prosjektStatus(p.id).forfalt || 0), 0);
+        html += `<button class="sp-gruppe sp-type sp-kat" data-kategori="${escapeHtml(gr.navn)}" aria-expanded="${åpen}">`
+              + '<svg class="sp-trekant" width="8" height="8" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 2.5h8L5 8z" fill="currentColor"/></svg>'
+              + `<span class="sp-kat-navn">${escapeHtml(gr.navn)}</span>`
+              + `<span class="sp-kat-info"><span class="sp-kat-tall" title="${gr.prosjekter.length} prosjekter">${gr.prosjekter.length}</span>`
+              + (forfalt ? `<span class="sp-forfalt" title="${forfalt} forfalt">${forfalt}</span>` : '') + '</span></button>';
+      }
+      html += `<div class="sp-kat-liste"${åpen ? '' : ' hidden'}>`;
       gr.prosjekter.forEach(p => {
         const valgt = !_alleAktiv() && p.id === aktivtProsjektId;
         const st = _prosjektStatus(p.id);
@@ -4390,12 +4414,14 @@
               + (st.forfalt ? `<span class="sp-forfalt" title="${st.forfalt} forfalt">${st.forfalt}</span>` : '')
               + '</button>';
       });
+      html += '</div>';
     });
     html += '<button class="sp-lenke sp-prosjekt sp-ny" data-nytt="1"><span class="sp-prikk" style="background:transparent;"></span><span>+ Nytt prosjekt</span></button>';
     sp.innerHTML = html;
     sp.onclick = e => {
       const b = e.target.closest('button');
       if (!b) return;
+      if (b.dataset.kategori != null) { _spVekslKategori(b); return; }
       if (b.dataset.fane) gåTilDel(b.dataset.fane);
       else if (b.dataset.nytt) visNyttProsjektDialog();
       else if (b.dataset.prosjekt === 'alle') settAlleModus(true);
@@ -4405,6 +4431,26 @@
         renderRamme();
       }
     };
+  }
+
+  // Lukkede kategorier i sidepanelet (v6.23): navnene på overskriftene, på
+  // enheten (ikke lp_: hører ikke med i sikkerhetskopiene). Et navn som ikke
+  // lenger finnes i arbeidsoversikten, blir liggende uten å gjøre noe.
+  const _SP_LUKKET = 'sp_kategorier_lukket';
+  function _spLukket() {
+    const l = _parseSafe(_lsLes(_SP_LUKKET), []);
+    return Array.isArray(l) ? l.filter(x => typeof x === 'string') : [];
+  }
+  // Åpner eller lukker på stedet (ingen ny opptegning), så knappen beholder fokus.
+  function _spVekslKategori(knapp) {
+    const navn = knapp.dataset.kategori;
+    const åpen = knapp.getAttribute('aria-expanded') !== 'true';
+    knapp.setAttribute('aria-expanded', String(åpen));
+    const liste = knapp.nextElementSibling;
+    if (liste && liste.classList.contains('sp-kat-liste')) liste.hidden = !åpen;
+    const l = _spLukket().filter(x => x !== navn);
+    if (!åpen) l.push(navn);
+    if (l.length) _lsSett(_SP_LUKKET, JSON.stringify(l)); else _lsFjern(_SP_LUKKET);
   }
 
   // Innstillinger viser samme versjon som bunnteksten (før stod det et fast,
