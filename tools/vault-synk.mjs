@@ -177,27 +177,47 @@ function seksjon(overskrift, rader) {
   return '\n## ' + overskrift + '\n\n' + rader.join('\n') + '\n';
 }
 
-// Prosjekttyper fra appen (v6.7). Uten type regnes prosjektet som ansvarsområde.
-const TYPER = [
-  ['ansvar', 'Ansvarsområde', 'Ansvarsområder'],
-  ['frist', 'Prosjekt med frist', 'Prosjekter med frist'],
-  ['langsiktig', 'Langsiktig uten frist', 'Langsiktig uten frist'],
-];
-const typeAv = p => (TYPER.find(t => t[0] === (p && p.type)) || TYPER[0]);
+// Kategoriene (v6.22): ##-overskriftene i arbeidsoversikten, som i appen
+// (_kategoriGrupper i index.html). Et prosjekt hører til overskriften der
+// README-en (p.notatSti) står lenket første gang; resten samles sist. Uten
+// arbeidsoversikten (demo, annen målmappe): én gruppe uten navn. Endres
+// reglene, endre begge steder.
+const UTENFOR = 'Ikke i arbeidsoversikten';
+function kategoriGrupper(prosjekter, blokker) {
+  if (!Array.isArray(blokker)) return [{ navn: null, ps: prosjekter }];
+  const tekstAv = b => (b.d || []).map(x => x.x).join('').trim();
+  const faner = [], innledning = [];
+  for (const b of blokker) {
+    if (b.t === 'h') faner.push({ navn: tekstAv(b) || 'Uten navn', blokker: [] });
+    else (faner.length ? faner[faner.length - 1].blokker : innledning).push(b);
+  }
+  if (!faner.length) faner.push({ navn: 'Arbeidsoversikt', blokker: innledning });
+  const plassert = new Set();
+  const grupper = faner.map(f => {
+    const ps = [];
+    for (const b of f.blokker) {
+      if (b.t !== 'li' || b.n) continue;
+      const del = (b.d || []).find(x => typeof x.s === 'string' && prosjekter.some(p => p.notatSti === x.s));
+      const p = del && prosjekter.find(q => q.notatSti === del.s);
+      if (p && !plassert.has(p.id)) { plassert.add(p.id); ps.push(p); }
+    }
+    return { navn: f.navn, ps };
+  }).filter(g => g.ps.length);
+  const rest = prosjekter.filter(p => !plassert.has(p.id));
+  if (rest.length) grupper.push({ navn: UTENFOR, ps: rest });
+  return grupper;
+}
 
-// Type, sluttdato, mål og neste steg, slik de står i appen.
-function omProsjektet(p) {
-  const rader = ['- Type: ' + typeAv(p)[1]];
-  if (typeAv(p)[0] === 'frist' && p.sluttdato) rader.push('- Sluttdato: ' + p.sluttdato);
+// Kategori, sluttdato og mål, slik de står i appen og arbeidsoversikten.
+function omProsjektet(p, kategori) {
+  const rader = [];
+  if (kategori) rader.push('- Kategori: ' + kategori);
+  if (p.sluttdato) rader.push('- Sluttdato: ' + p.sluttdato);
   if (p.maal) rader.push('- Mål: ' + p.maal);
-  if (p.nesteSteg) rader.push('- Neste steg: ' + p.nesteSteg);
-  // Steg krysset av i appen (v6.11), de fem siste, nyeste først.
-  const gjort = (Array.isArray(p.stegGjort) ? p.stegGjort : []).filter(x => x && x.tekst).slice(-5).reverse();
-  if (gjort.length) rader.push('- Steg gjort:\n' + gjort.map(x => '  - ' + (x.dato ? x.dato + ': ' : '') + x.tekst).join('\n'));
   return seksjon('Om prosjektet', rader);
 }
 
-function prosjektNotat(p, data, created) {
+function prosjektNotat(p, data, created, kategori) {
   const todos    = data.todos || [];
   const oppgaver = data.oppgaver || [];
   const aktiv    = data.aktiviteter || [];
@@ -205,7 +225,7 @@ function prosjektNotat(p, data, created) {
   const apneO = oppgaver.filter(o => o && !o.fullfort);
   return frontmatter(p.navn + ' (Prosjekt-planlegger)', created, 'active') + '\n\n'
     + ADVARSEL + '\n'
-    + omProsjektet(p)
+    + omProsjektet(p, kategori)
     + seksjon('To do (' + apneT.length + ' åpne)', todos.filter(Boolean).map(radTodo))
     + seksjon('Milepæler (' + apneO.length + ' åpne)', oppgaver.filter(Boolean).map(radOppgave))
     + seksjon('Leveranser', aktiv.filter(Boolean).map(radLeveranse));
@@ -214,22 +234,12 @@ function prosjektNotat(p, data, created) {
 // ── Til gjennomgang (v6.11) ──────────────────────────────────────────────────
 // Samme regler som _gjennomgang() i index.html (Oversikt, Gjennomgang). Endres
 // reglene, endre begge steder.
-const STILLE_DAGER = 30, GAMMEL_UTEN_FRIST = 60;
+const GAMMEL_UTEN_FRIST = 60;
 function datoMinus(n) { const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); }
-const dagerSiden = ds => Math.round((new Date(iDag() + 'T00:00:00') - new Date(ds + 'T00:00:00')) / 86400000);
 const venter = t => !!(t && t.venter && !t.fullfort);
-const harNesteSteg = p => ['langsiktig', 'frist'].includes(typeAv(p)[0]);
-function sistRort(p, d) {
-  let sist = '';
-  const ta = ds => { if (typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}/.test(ds) && ds.slice(0, 10) > sist) sist = ds.slice(0, 10); };
-  ta(p.endret); ta(p.opprettet);
-  [...(d.todos || []), ...(d.oppgaver || [])].forEach(x => { if (x) { ta(x.opprettet); ta(x.fullfortDato); } });
-  (d.flog || []).forEach(f => f && ta(f.dato));
-  return sist || null;
-}
 function gjennomgang(prosjekter, dataPerPid) {
   const i = iDag(), grense = datoMinus(GAMMEL_UTEN_FRIST);
-  const g = { forfalt: [], purr: [], milepaeler: [], gamle: [], utenSteg: [], stille: [], tomt: [], sluttPassert: [] };
+  const g = { forfalt: [], purr: [], milepaeler: [], gamle: [], tomt: [], sluttPassert: [] };
   for (const p of prosjekter) {
     const d = dataPerPid[p.id] || {};
     const T = (d.todos || []).filter(t => t && !t.fullfort);
@@ -245,14 +255,9 @@ function gjennomgang(prosjekter, dataPerPid) {
       if (del.length && del.every(t => t.fullfort)) g.milepaeler.push({ p, x: o });
       else if (o.frist && o.frist < i) g.forfalt.push({ p, x: o });
     }
-    const type = typeAv(p)[0];
-    if (harNesteSteg(p) && !p.nesteSteg) g.utenSteg.push({ p });
-    else if (type === 'langsiktig') {
-      const s = sistRort(p, d), n = s ? dagerSiden(s) : 0;
-      if (n >= STILLE_DAGER) g.stille.push({ p, n });
-    }
-    if (type === 'frist' && p.sluttdato && p.sluttdato < i) g.sluttPassert.push({ p });
-    else if (type !== 'langsiktig') {
+    // Fra v6.22 for alle prosjekter: sluttdatoen avgjør, ikke typen.
+    if (p.sluttdato && p.sluttdato < i) g.sluttPassert.push({ p });
+    else {
       const fram = T.some(t => t.frist && t.frist >= i) || O.some(o => o.frist && o.frist >= i)
         || (d.aktiviteter || []).some(a => a && (a.datoTil || a.dato || '') >= i);
       if (!fram) g.tomt.push({ p });
@@ -270,8 +275,6 @@ function gjennomgangTekst(prosjekter, dataPerPid) {
     ['Purr', g.purr, ({ p, x }) => navn(x) + ' (venter på ' + x.venter + ', purr ' + x.purreDato + ') i ' + lenke(p)],
     ['Milepæler der alt er gjort', g.milepaeler, ({ p, x }) => navn(x) + ' i ' + lenke(p)],
     ['Uten frist i over to måneder', g.gamle, ({ p, x }) => navn(x) + ' (lagt inn ' + String(x.opprettet).slice(0, 10) + ') i ' + lenke(p)],
-    ['Uten neste steg', g.utenSteg, ({ p }) => lenke(p) + ' (' + typeAv(p)[1] + ')'],
-    ['Ligger stille', g.stille, ({ p, n }) => lenke(p) + ': ikke rørt på ' + n + ' dager; neste steg: ' + p.nesteSteg],
     ['Ingenting planlagt framover', g.tomt, ({ p }) => lenke(p) + ': ingen frister, milepæler eller leveranser fra i dag'],
     ['Sluttdatoen er passert', g.sluttPassert, ({ p }) => lenke(p) + ' (slutt ' + p.sluttdato + ')'],
   ].filter(([, liste]) => liste.length);
@@ -283,26 +286,22 @@ function gjennomgangTekst(prosjekter, dataPerPid) {
     + '\n\n';
 }
 
-function oversiktNotat(prosjekter, dataPerPid, innboksAntall, created) {
+function oversiktNotat(prosjekter, dataPerPid, innboksAntall, created, grupper) {
   const rad = p => {
     const d = dataPerPid[p.id] || {};
     const apne = (d.todos || []).filter(t => t && !t.fullfort).length
                + (d.oppgaver || []).filter(o => o && !o.fullfort).length;
     const ekstra = [];
-    if (typeAv(p)[0] === 'frist' && p.sluttdato) ekstra.push('slutt ' + p.sluttdato);
-    if (p.nesteSteg) ekstra.push('neste steg: ' + p.nesteSteg);
+    if (p.sluttdato) ekstra.push('slutt ' + p.sluttdato);
     return '- [' + p.navn + '](' + slug(p.navn) + '.md): ' + apne + ' åpne punkter'
       + (ekstra.length ? '; ' + ekstra.join('; ') : '')
       + (p.maal ? '\n  - Mål: ' + p.maal : '');
   };
-  // Gruppert etter type, som i appens sidepanel.
-  const grupper = TYPER.map(([id, , flertall]) => {
-    const ps = prosjekter.filter(p => typeAv(p)[0] === id);
-    return ps.length ? '### ' + flertall + '\n\n' + ps.map(rad).join('\n') : '';
-  }).filter(Boolean);
+  // Gruppert etter kategoriene i arbeidsoversikten (v6.22), som i appens sidepanel.
+  const deler = grupper.filter(g => g.ps.length).map(g => (g.navn ? '### ' + g.navn + '\n\n' : '') + g.ps.map(rad).join('\n'));
   return frontmatter('Oversikt over Prosjekt-planlegger', created, 'active') + '\n\n'
     + ADVARSEL + '\n\n'
-    + '## Prosjekter\n\n' + (grupper.join('\n\n') || '- (ingen prosjekter)') + '\n\n'
+    + '## Prosjekter\n\n' + (deler.join('\n\n') || '- (ingen prosjekter)') + '\n\n'
     + gjennomgangTekst(prosjekter, dataPerPid)
     + '## Status\n\n'
     + '- Sist synket: ' + naa() + '\n'
@@ -668,17 +667,22 @@ if (SOM_JSON) {
   process.exit(0);
 }
 
-// Notatlenker og innholdet til Start: bare mot den ekte vaulten, ikke for
-// demo eller annen målmappe.
+// Notatlenker og innholdet til Start sendes bare mot den ekte vaulten, ikke
+// for demo eller annen målmappe. Vaulten leses likevel (ikke i demo), fordi
+// kategoriene i eksporten kommer fra arbeidsoversikten (v6.22).
 const VAULT_NAVN = basename(VAULT);
 const sendNotater = !DEMO && !UTEN_NOTATER && MAAL === STANDARD_MAAL;
-const skann = sendNotater || TORR ? skannVault(VAULT) : null;
+const skann = DEMO ? null : skannVault(VAULT);
 const notatPlan = skann ? notatForesporsler(prosjekter, innboks, skann.koblinger, VAULT_NAVN) : [];
 let vaultPlan = [];
+const innholdTilAppen = skann ? vaultInnhold(skann, prosjekter, VAULT_NAVN) : null;
+// Kategoriene i eksporten kommer fra arbeidsoversikten, som i appen (v6.22).
+const kategorier = kategoriGrupper(prosjekter, innholdTilAppen && innholdTilAppen.get('oversikt') ? innholdTilAppen.get('oversikt').blokker : null);
+const kategoriFor = new Map(kategorier.flatMap(g => g.ps.map(p => [p.id, g.navn])));
 if (skann) {
   try {
     const iSkyen = await listSamling(n, token, 'brukere/' + n.eierUid + '/vault');
-    vaultPlan = vaultForesporsler(vaultInnhold(skann, prosjekter, VAULT_NAVN), iSkyen, innboks);
+    vaultPlan = vaultForesporsler(innholdTilAppen, iSkyen, innboks);
   } catch (e) {
     console.log('innholdet til Start ble ikke sjekket: ' + e.message);
   }
@@ -697,12 +701,12 @@ const slugs = new Set();
 for (const p of prosjekter) {
   const s = slug(p.navn);
   slugs.add(s);
-  if (skrivNotat(join(MAAL, s + '.md'), created => prosjektNotat(p, dataPerPid[p.id] || {}, created))) {
+  if (skrivNotat(join(MAAL, s + '.md'), created => prosjektNotat(p, dataPerPid[p.id] || {}, created, kategoriFor.get(p.id)))) {
     endret++;
     console.log('oppdatert:', s + '.md');
   }
 }
-skrivNotat(join(MAAL, 'oversikt.md'), created => oversiktNotat(prosjekter, dataPerPid, innboks.length, created));
+skrivNotat(join(MAAL, 'oversikt.md'), created => oversiktNotat(prosjekter, dataPerPid, innboks.length, created, kategorier));
 writeFileSync(join(MAAL, 'prosjekt-planlegger-data.json'),
   JSON.stringify({ hentet: new Date().toISOString(), prosjekter, dataPerPid, innboks }, null, 2));
 merkForeldrelose(MAAL, slugs);

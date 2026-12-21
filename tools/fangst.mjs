@@ -20,10 +20,11 @@
 //   node fangst.mjs --migrer plan.json                         engangs strukturflytting
 //
 // Prosjekter (kønivå 4, appen v6.8 og nyere):
-//   node fangst.mjs --nytt-prosjekt "Navn" --type langsiktig --maal "..." --neste "..."
-//   node fangst.mjs --nytt-prosjekt "Navn" --type frist --sluttdato 2027-01-15
-//     --type: ansvar | frist | langsiktig. Finnes et aktivt prosjekt med samme
-//     navn, settes bare de oppgitte feltene på det (slik får et ansvarsområde mål).
+//   node fangst.mjs --nytt-prosjekt "Navn" --maal "..." [--sluttdato 2027-01-15]
+//     Finnes et aktivt prosjekt med samme navn, settes bare de oppgitte feltene
+//     på det. Kategorien settes ikke her (v6.22): den er overskriften
+//     prosjektet står under i arbeidsoversikten. Legg en lenke til README-en
+//     der. --type og --neste finnes ikke lenger.
 //   node fangst.mjs --slett-prosjekt "Navn eller id"
 //     Appen sletter bare et helt tomt prosjekt (ingen to-dos, milepæler eller
 //     leveranser). Flere med samme navn: oppgi id-en, som listes ved treff.
@@ -83,7 +84,7 @@ let tittel = '', prosjektNavn = '', frist = '', url = '', fullforTittel = '', ka
 let under = '', notat = '', dato = '', datoTil = '', fil = '', migrerFil = '';
 let somMilepael = false, somAktivitet = false, somResultat = false;
 let dagsplanFil = '', dagsplanFjern = '', bareVis = false, somForslag = false;
-let nyttProsjekt = '', slettProsjekt = '', pType = '', maal = '', neste = '', sluttdato = '';
+let nyttProsjekt = '', slettProsjekt = '', maal = '', sluttdato = '';
 let notatSti = null, fjernNotater = false, vaultNavn = '', prosjektIdArg = '';
 let ventSek = 15, visKo = false;
 for (let i = 0; i < arg.length; i++) {
@@ -97,9 +98,8 @@ for (let i = 0; i < arg.length; i++) {
   else if (arg[i] === '--vault') vaultNavn = arg[++i] || '';
   else if (arg[i] === '--nytt-prosjekt') nyttProsjekt = arg[++i] || '';
   else if (arg[i] === '--slett-prosjekt') slettProsjekt = arg[++i] || '';
-  else if (arg[i] === '--type') pType = arg[++i] || '';
+  else if (arg[i] === '--type' || arg[i] === '--neste') { console.error(arg[i] + ' finnes ikke lenger (appen v6.22). Kategorien er overskriften prosjektet står under i arbeidsoversikten, og neste steg er de neste to-doene.'); process.exit(1); }
   else if (arg[i] === '--maal') maal = arg[++i] || '';
-  else if (arg[i] === '--neste') neste = arg[++i] || '';
   else if (arg[i] === '--sluttdato') sluttdato = arg[++i] || '';
   else if (arg[i] === '--prosjekt') prosjektNavn = arg[++i] || '';
   else if (arg[i] === '--frist') frist = arg[++i] || '';
@@ -151,9 +151,7 @@ if (visKo) {
   if (vaultNavn && (vaultNavn.length > 100 || /[\x00-\x1f\/\\]/.test(vaultNavn))) { console.error('Ugyldig --vault:', vaultNavn); process.exit(1); }
 } else if (nyttProsjekt || slettProsjekt) {
   if (nyttProsjekt && !nyttProsjekt.trim()) { console.error('--nytt-prosjekt trenger et navn.'); process.exit(1); }
-  if (pType && !['ansvar', 'frist', 'langsiktig'].includes(pType)) { console.error('--type må være ansvar, frist eller langsiktig:', pType); process.exit(1); }
   if (sluttdato && !ekteDato(sluttdato)) { console.error('Ugyldig --sluttdato (bruk YYYY-MM-DD):', sluttdato); process.exit(1); }
-  if (sluttdato && pType && pType !== 'frist') { console.error('--sluttdato hører bare til --type frist.'); process.exit(1); }
 } else if (!fil && !migrerFil && !fullforTittel && !dagsplanFil && !dagsplanFjern && (!tittel || !tittel.trim())) {
   console.error('Bruk: node fangst.mjs "tekst" [--prosjekt N] [--kategori K] [--milepael] [--frist YYYY-MM-DD] [--under L] [--url U]');
   console.error('      node fangst.mjs "tittel" --aktivitet|--resultat --dato YYYY-MM-DD [--datoTil D] [--prosjekt N]');
@@ -161,7 +159,7 @@ if (visKo) {
   console.error('      node fangst.mjs --fil plan.json   |   --migrer migrasjon.json');
   console.error('      node fangst.mjs --dagsplan ÅÅÅÅ-MM-DD.md [--forslag] [--vis]   |   --dagsplan-fjern ÅÅÅÅ-MM-DD');
   console.error('      node fangst.mjs --ko   (hva som venter i køen)   |   [--vent N] [--ikke-vent] på alle sendinger');
-  console.error('      node fangst.mjs --nytt-prosjekt "Navn" [--type T] [--maal M] [--neste N] [--sluttdato D]   |   --slett-prosjekt "Navn eller id"');
+  console.error('      node fangst.mjs --nytt-prosjekt "Navn" [--maal M] [--sluttdato D]   |   --slett-prosjekt "Navn eller id"');
   console.error('      node fangst.mjs --notater "sti/README.md" --prosjekt N [--vault V]   |   --fjern-notater --prosjekt N');
   process.exit(1);
 }
@@ -495,11 +493,9 @@ if (nyttProsjekt || slettProsjekt) {
   if (nyttProsjekt) {
     felter.type = { stringValue: 'prosjekt' };
     felter.navn = { stringValue: nyttProsjekt.trim().slice(0, 80) };
-    if (pType)     felter.prosjektType = { stringValue: pType };
     if (sluttdato) felter.sluttdato = { stringValue: sluttdato };
     if (maal)      felter.maal = { stringValue: maal.trim().slice(0, 400) };
-    if (neste)     felter.nesteSteg = { stringValue: neste.trim().slice(0, 200) };
-    melding = 'Prosjektet «' + nyttProsjekt.trim() + '» lagt i køen' + (pType ? ' (' + pType + ')' : '') + '.';
+    melding = 'Prosjektet «' + nyttProsjekt.trim() + '» lagt i køen. Kategorien får det når README-en står lenket i arbeidsoversikten.';
   } else {
     // Id først, ellers navn blant ALLE prosjekter (også arkiverte): to med
     // samme navn må skilles med id, så feil prosjekt aldri slettes.

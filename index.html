@@ -2236,6 +2236,7 @@
     .meny-valg { display: flex; align-items: center; gap: 0.625rem; padding: 0.6875rem 1rem; font-size: 0.9375rem; font-weight: 500; color: var(--blekk); cursor: pointer; }
     .meny-valg:hover { background: var(--gul); }
     .meny-valg.valgt { font-weight: 800; }
+    .meny-gruppe { padding: 0.75rem 1rem 0.25rem; font-family: var(--font-mono); font-size: 0.625rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--dempet); }
     .meny-valg + .meny-valg { border-top: 1px solid var(--linje); }
     .meny-hake { margin-left: auto; color: var(--aksent); font-weight: 800; }
     .filter-merke { font: 700 0.6875rem var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--lys); background: var(--kat, var(--dempet)); padding: 0.1875rem 0.5rem; cursor: pointer; }
@@ -2392,27 +2393,10 @@
     .status-lev-merke {
       width: 1.375rem; height: 1.375rem; flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--kat, var(--blekk));
     }
-    .pm-typer { display: flex; flex-direction: column; gap: 0.375rem; }
-    .felt label.pm-type {
-      display: grid; grid-template-columns: auto 1fr; column-gap: 0.625rem; align-items: start; cursor: pointer;
-      padding: 0.5rem 0.625rem; border: 1px solid var(--linje); border-radius: var(--hjorne); background: var(--papir-lys);
-      font-family: var(--font-body); font-size: 0.875rem; font-weight: 400; letter-spacing: normal; text-transform: none; color: var(--blekk);
-    }
-    .felt label.pm-type:has(input:checked) { border: var(--ramme); box-shadow: var(--skygge-liten); }
-    .pm-type input { grid-row: 1 / 3; margin-top: 0.1875rem; }
-    .pm-type-navn { font-size: 0.875rem; font-weight: 800; color: var(--blekk); }
-    .pm-type-om { font-size: 0.75rem; color: var(--dempet); line-height: 1.35; }
+    .pm-valgfri { font-weight: 400; color: var(--dempet); }
+    .pm-kategori { margin: 0.25rem 0 0; font-size: 0.8125rem; line-height: 1.45; color: var(--dempet); }
 
     /* ── Gjennomgang (v6.11) ── */
-    .steg-ferdig { margin: 0 0 1rem; }
-    .steg-ferdig-rad { display: flex; align-items: baseline; gap: 0.5rem; font-size: 0.9375rem; font-weight: 600; color: var(--blekk); }
-    .steg-ferdig-rad svg { flex-shrink: 0; color: var(--ok, var(--blekk)); }
-    .sp-steg-hake {
-      display: inline-block; position: relative; width: 0.625rem; height: 0.625rem; margin-right: 0.375rem;
-      border: 1.5px solid currentColor; border-radius: 50%; vertical-align: -0.0625rem; cursor: pointer;
-    }
-    .sp-steg-hake::after { content: ''; position: absolute; inset: -0.375rem; }
-    .sp-steg-hake:hover { background: currentColor; }
     .gj-rad { align-items: center; }
     .gj-rad .status-prikk { margin: 0 0.1875rem; }
     .gj-tekst { flex: 1; min-width: 0; }
@@ -2702,7 +2686,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.21</div>
+<div class="versjon">Prosjekt-planlegger v6.22</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -2973,7 +2957,7 @@
 </div>
 
 <!-- Modal: Slett/Arkiver prosjekt -->
-<!-- Prosjekt: navn, type, sluttdato, mål og neste steg (v6.7) -->
+<!-- Prosjekt: navn, sluttdato og mål (v6.22; kategorien står i arbeidsoversikten) -->
 <div class="modal-overlay" id="prosjektModal">
   <div class="modal">
     <div class="modal-header">
@@ -2986,51 +2970,19 @@
         <input type="text" id="pmNavn" maxlength="80" />
       </div>
       <div class="felt">
-        <label>Type</label>
-        <div class="pm-typer" id="pmTyper"></div>
-      </div>
-      <div class="felt" id="pmSluttFelt">
-        <label for="pmSlutt">Sluttdato</label>
+        <label for="pmSlutt">Sluttdato <span class="pm-valgfri">valgfri</span></label>
         <input type="date" id="pmSlutt" />
       </div>
       <div class="felt">
         <label for="pmMaal">Mål</label>
         <textarea id="pmMaal" maxlength="400" placeholder="Hvorfor gjør du dette? Én setning er nok." style="min-height:3.5rem;"></textarea>
       </div>
-      <div class="felt">
-        <label for="pmNeste">Neste steg</label>
-        <input type="text" id="pmNeste" maxlength="200" placeholder="Det neste konkrete du skal gjøre" />
-      </div>
+      <p class="pm-kategori" id="pmKategori"></p>
     </div>
     <div class="modal-footer">
       <div class="knapp-gruppe">
         <button class="knapp-sek" onclick="lukkModal('prosjektModal')">Avbryt</button>
         <button class="knapp-primær" onclick="lagreProsjektModal()">Lagre</button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="modal-overlay" id="stegModal">
-  <div class="modal" style="max-width:28rem;">
-    <div class="modal-header">
-      <div class="modal-tittel" id="stegModalTittel">Neste steg</div>
-      <button class="lukk-knapp" onclick="lukkModal('stegModal')">×</button>
-    </div>
-    <div class="modal-body">
-      <div class="steg-ferdig" id="stegFerdig">
-        <span class="status-etikett">Ferdig med</span>
-        <div class="steg-ferdig-rad"><svg width="13" height="13" viewBox="0 0 10 10" aria-hidden="true"><polyline points="1.5,5 4,7.5 8.5,2.5" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="stegFerdigTekst"></span></div>
-      </div>
-      <div class="felt">
-        <label for="stegNytt" id="stegNyttEtikett">Neste steg</label>
-        <input type="text" id="stegNytt" maxlength="200" placeholder="Det neste konkrete du skal gjøre" onkeydown="if (event.key === 'Enter') { event.preventDefault(); lagreStegModal(); }" />
-      </div>
-    </div>
-    <div class="modal-footer">
-      <div class="knapp-gruppe">
-        <button class="knapp-sek" onclick="lukkModal('stegModal')">Avbryt</button>
-        <button class="knapp-primær" id="stegLagre" onclick="lagreStegModal()">Lagre</button>
       </div>
     </div>
   </div>
@@ -3612,7 +3564,7 @@
     if (window._currentUid && window._byttSkyProsjekt) window._byttSkyProsjekt();
   }
 
-  // ekstra: type, sluttdato, maal, nesteSteg (v6.7). Uten farge velges en fra
+  // ekstra: sluttdato, maal (v6.22). Uten farge velges en fra
   // paletten som ingen aktive prosjekter har ennå.
   const _NYE_FARGER = ['#72c088', '#5b8def', '#e0a92b', '#c86bb0', '#4fb3bf', '#e8654a', '#8d7b6a', '#9490d4'];
   function _ledigFarge() {
@@ -4246,44 +4198,15 @@
     return { forfalt, neste };
   }
 
-  // ── Prosjekttyper (v6.7) ─────────────────────────────────────────────────
-  // Hvert prosjekt er et ansvarsområde (løpende), et prosjekt med frist
-  // (sluttdato) eller et langsiktig prosjekt uten frist. I tillegg kan det ha
-  // et mål (hvorfor, én setning) og et neste steg. Feltene ligger i
-  // prosjektlista (type, sluttdato, maal, nesteSteg, endret) og synkes med den.
-  // Prosjekter uten type regnes som ansvarsområder.
-  const PROSJEKTTYPER = [
-    { id: 'ansvar',     navn: 'Ansvarsområde',         flertall: 'Ansvarsområder',       om: 'Løpende ansvar uten slutt i sikte.' },
-    { id: 'frist',      navn: 'Prosjekt med frist',    flertall: 'Prosjekter med frist', om: 'Har en sluttdato.' },
-    { id: 'langsiktig', navn: 'Langsiktig uten frist', flertall: 'Langsiktig',           om: 'Eget arbeid uten frist. Neste steg holder det i gang.' },
-  ];
-  function prosjektType(p) { return PROSJEKTTYPER.some(t => t.id === (p && p.type)) ? p.type : 'ansvar'; }
-  const _STILLE_DAGER = 30;   // langsiktige prosjekter som ikke er rørt på så lenge, markeres
-
-  // Siste dag noe skjedde i prosjektet: noe lagt til eller krysset av (også det
-  // som er ryddet bort, via fullført-loggen), eller type, mål og neste steg endret.
-  function _sistRørt(p) {
-    const d = p.id === aktivtProsjektId ? { todos, oppgaver } : _hentProsjektData(p.id);
-    let flog = [];
-    try { flog = JSON.parse(_lsLes('lp_' + p.id + '_flog') || '[]') || []; } catch (e) { flog = []; }
-    let sist = '';
-    const ta = ds => { if (typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}/.test(ds) && ds.slice(0, 10) > sist) sist = ds.slice(0, 10); };
-    ta(p.endret); ta(p.opprettet);
-    [...(d.todos || []), ...(d.oppgaver || [])].forEach(x => { if (x) { ta(x.opprettet); ta(x.fullfortDato); } });
-    flog.forEach(f => f && ta(f.dato));
-    return sist || null;
-  }
+  // ── Prosjektfelt (v6.22) ─────────────────────────────────────────────────
+  // Et prosjekt har navn, farge, en valgfri sluttdato og et valgfritt mål.
+  // Kategorien står ikke i appen: den er overskriften prosjektet står under i
+  // arbeidsoversikten i vaulten (_kategoriGrupper). Feltene type, nesteSteg og
+  // stegGjort fra v6.7–v6.21 kan ligge igjen i dataene, men brukes ikke.
+  const _erDato = ds => typeof ds === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(ds);
   function _dagerFraIDag(ds) {
     const i = new Date(); i.setHours(0, 0, 0, 0);
     return Math.round((new Date(ds + 'T00:00:00') - i) / 86400000);
-  }
-  // «i dag», «for 3 dager siden», «for 6 uker siden», «for 4 måneder siden»
-  function _tidSiden(dager) {
-    if (dager <= 0) return 'i dag';
-    if (dager === 1) return 'i går';
-    if (dager < 14) return `for ${dager} dager siden`;
-    if (dager < 60) return `for ${Math.round(dager / 7)} uker siden`;
-    return `for ${Math.round(dager / 30.4)} måneder siden`;
   }
   // «i dag», «i morgen», «om 9 dager», «om 10 uker», «om 5 måneder»
   function _tidTil(dager) {
@@ -4298,70 +4221,6 @@
     return d.getDate() + '. ' + MAANEDER[d.getMonth()] + (d.getFullYear() !== new Date().getFullYear() ? ' ' + d.getFullYear() : '');
   }
 
-  // ── Neste steg som kan krysses av (v6.11) ────────────────────────────────
-  // Prosjekter med frist og langsiktige prosjekter har et neste steg. Krysser
-  // du det av, flyttes det til p.stegGjort ({ tekst, dato }, eldste først, de
-  // 30 siste), og du blir bedt om det neste. stegGjort ligger i prosjektlista
-  // og synkes med den, som maal og nesteSteg. Avkryssingen setter endret, så
-  // prosjektet ikke lenger regnes som stille.
-  const _STEG_MAKS = 30;
-  function _harNesteSteg(p) { return ['langsiktig', 'frist'].includes(prosjektType(p)); }
-  let _stegPid = null, _stegFerdig = false;
-  function åpneStegModal(pid, ferdig) {
-    const p = prosjekter.find(x => x.id === pid);
-    if (!p) return;
-    _stegPid = pid;
-    _stegFerdig = !!(ferdig && p.nesteSteg);
-    document.getElementById('stegModalTittel').textContent = p.navn;
-    document.getElementById('stegFerdig').style.display = _stegFerdig ? '' : 'none';
-    document.getElementById('stegFerdigTekst').textContent = _stegFerdig ? p.nesteSteg : '';
-    const inp = document.getElementById('stegNytt');
-    inp.value = _stegFerdig ? '' : (p.nesteSteg || '');
-    document.getElementById('stegNyttEtikett').textContent = _stegFerdig ? 'Hva er neste steg nå?' : 'Neste steg';
-    document.getElementById('stegLagre').textContent = _stegFerdig ? 'Kryss av' : 'Lagre';
-    document.getElementById('stegModal').classList.add('vis');
-    setTimeout(() => inp.focus(), 50);
-  }
-  // Lagre endrede prosjektfelt lokalt og i skyen, og tegn på nytt.
-  function _lagreProsjektFelt(p) {
-    delete p.auto;   // et prosjekt med neste steg er ikke en tom plassholder
-    lagreProsjekter();
-    if (window._currentUid && window._lagreTilSky) window._lagreTilSky(window._currentUid, p.id);
-    renderRamme();
-    _renderOversikt();
-  }
-  function _feltFør(p) { return { nesteSteg: p.nesteSteg, stegGjort: p.stegGjort, endret: p.endret }; }
-  function _settFeltTilbake(pid, før) {
-    const p = prosjekter.find(x => x.id === pid);
-    if (!p) return;
-    Object.entries(før).forEach(([k, v]) => { if (v === undefined) delete p[k]; else p[k] = v; });
-    _lagreProsjektFelt(p);
-  }
-  function lagreStegModal() {
-    const p = prosjekter.find(x => x.id === _stegPid);
-    lukkModal('stegModal');
-    if (!p) return;
-    const ny = document.getElementById('stegNytt').value.trim() || null;
-    if (!_stegFerdig && ny === (p.nesteSteg || null)) return;
-    const før = _feltFør(p), iDag = _lokalDatoStr();
-    if (_stegFerdig) {
-      p.stegGjort = [...(Array.isArray(p.stegGjort) ? p.stegGjort : []), { tekst: p.nesteSteg, dato: iDag }].slice(-_STEG_MAKS);
-    }
-    p.nesteSteg = ny;
-    p.endret = iDag;
-    _lagreProsjektFelt(p);
-    if (_stegFerdig) visAngreToast('Steget er krysset av', () => _settFeltTilbake(p.id, før));
-  }
-  // «Fortsatt riktig» i gjennomgangen: neste steg gjelder fortsatt, så
-  // prosjektet regnes ikke som stille før det har gått 30 nye dager.
-  function bekreftNesteSteg(pid) {
-    const p = prosjekter.find(x => x.id === pid);
-    if (!p) return;
-    const før = _feltFør(p);
-    p.endret = _lokalDatoStr();
-    _lagreProsjektFelt(p);
-    visAngreToast('Merket som fortsatt riktig', () => _settFeltTilbake(p.id, før));
-  }
   // Listene i panel-kalender (Oversikt, Nærmer seg, Gjennomgang): tegn den som
   // er framme på nytt når dataene endres.
   function _renderOversikt() {
@@ -4379,7 +4238,7 @@
   function _gjennomgang() {
     const iDagStr = _lokalDatoStr();
     const grense = _datoOm(-_GAMMEL_UTEN_FRIST);
-    const g = { forfalt: [], purr: [], milepæler: [], gamle: [], utenSteg: [], stille: [], tomt: [], sluttPassert: [] };
+    const g = { forfalt: [], purr: [], milepæler: [], gamle: [], tomt: [], sluttPassert: [] };
     prosjekter.filter(p => !p.arkivert).forEach(p => {
       const d = p.id === aktivtProsjektId ? { todos, oppgaver, aktiviteter, kategorier } : _hentProsjektData(p.id);
       const katF = id => (id && (d.kategorier || []).find(k => k.id === id)?.farge) || null;
@@ -4397,14 +4256,9 @@
         if (del.length && del.every(t => t.fullfort)) g.milepæler.push(merk(o));
         else if (o.frist && o.frist < iDagStr) g.forfalt.push(merk(o));
       });
-      const type = prosjektType(p);
-      if (_harNesteSteg(p) && !p.nesteSteg) g.utenSteg.push({ p });
-      else if (type === 'langsiktig') {
-        const sist = _sistRørt(p), dager = sist ? -_dagerFraIDag(sist) : 0;
-        if (dager >= _STILLE_DAGER) g.stille.push({ p, dager });
-      }
-      if (type === 'frist' && p.sluttdato && p.sluttdato < iDagStr) g.sluttPassert.push({ p });
-      else if (type !== 'langsiktig') {
+      // Fra v6.22 gjelder dette alle prosjekter: sluttdatoen avgjør, ikke typen.
+      if (_erDato(p.sluttdato) && p.sluttdato < iDagStr) g.sluttPassert.push({ p });
+      else {
         const framover = T.some(t => t.frist && t.frist >= iDagStr) || O.some(o => o.frist && o.frist >= iDagStr)
           || (d.aktiviteter || []).some(a => a && (a.datoTil || a.dato || '') >= iDagStr);
         if (!framover) g.tomt.push({ p });
@@ -4432,7 +4286,7 @@
     cont.appendChild(hode);
     cont.insertAdjacentHTML('beforeend', '<p class="status-om">Det som bør ryddes eller bestemmes, i alle prosjektene. Lista blir kortere etter hvert som du tar punktene.</p>');
     if (!g.antall) {
-      cont.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingenting å rydde. Alt har frist, neste steg eller noe planlagt.</div>');
+      cont.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingenting å rydde. Alt har frist eller noe planlagt.</div>');
       return;
     }
 
@@ -4478,17 +4332,11 @@
       elementer.forEach(x => liste.appendChild(lagRad(x)));
     };
     const elementRad = x => _lagStartRad(x, iDag, iDagStr, flere);
-    const typeNavn = p => PROSJEKTTYPER.find(t => t.id === prosjektType(p)).navn;
 
     gruppe('Forfalt', g.forfalt, 'var(--fare)', elementRad, _skyvAlleKnapp(g.forfalt));
     gruppe('Purr', g.purr, null, elementRad);
     gruppe('Milepæler der alt er gjort', g.milepæler, null, elementRad);
     gruppe('Uten frist i over to måneder', g.gamle, null, elementRad);
-    gruppe('Uten neste steg', g.utenSteg, null, x => prosjektRad(x.p, typeNavn(x.p),
-      [['Skriv neste steg', () => åpneStegModal(x.p.id, false)]]));
-    gruppe('Ligger stille', g.stille, 'var(--varsel)', x => prosjektRad(x.p,
-      `Ikke rørt ${_tidSiden(x.dager)}. Neste steg: ${x.p.nesteSteg}`,
-      [['Kryss av', () => åpneStegModal(x.p.id, true)], ['Fortsatt riktig', () => bekreftNesteSteg(x.p.id)]]));
     gruppe('Ingenting planlagt framover', g.tomt, null, x => prosjektRad(x.p,
       'Ingen frister, milepæler eller leveranser fra i dag og framover',
       [['Åpne milepælene', () => gåTil(x.p.id, 'oppgaver')]]));
@@ -4522,26 +4370,19 @@
       html += `<button class="sp-lenke sp-prosjekt${_alleAktiv() ? ' aktiv' : ''}" data-prosjekt="alle">`
             + '<span class="sp-prikk" style="background:transparent;border:2px solid currentColor;"></span><span class="sp-prosjekt-navn">Alle prosjekter</span></button>';
     }
-    // Gruppert etter type (v6.7). Linja under navnet: neste milepæl for
-    // ansvarsområder, sluttdatoen for prosjekter med frist, neste steg for de
-    // langsiktige (eller hvor lenge de har ligget stille).
-    const brukteTyper = PROSJEKTTYPER.filter(t => aktive.some(p => prosjektType(p) === t.id));
-    brukteTyper.forEach(t => {
-      if (brukteTyper.length > 1) html += `<div class="sp-gruppe sp-type">${escapeHtml(t.flertall)}</div>`;
-      aktive.filter(p => prosjektType(p) === t.id).forEach(p => {
+    // Gruppert etter kategoriene i arbeidsoversikten (v6.22), som fanene under
+    // Oversikt. Linja under navnet: sluttdatoen hvis prosjektet har en, ellers
+    // neste milepæl.
+    const grupper = _kategoriGrupper(aktive);
+    grupper.forEach(gr => {
+      if (gr.navn && (grupper.length > 1 || gr.utenfor)) html += `<div class="sp-gruppe sp-type">${escapeHtml(gr.navn)}</div>`;
+      gr.prosjekter.forEach(p => {
         const valgt = !_alleAktiv() && p.id === aktivtProsjektId;
         const st = _prosjektStatus(p.id);
         let neste = st.neste ? `<span class="sp-neste" title="Neste milepæl: ${escapeHtml(st.neste.beskrivelse || '')}">${_kortDato(st.neste.frist).replace(/^\S+ /, '')} · ${escapeHtml(st.neste.beskrivelse || '')}</span>` : '';
-        if (t.id === 'frist' && p.sluttdato) {
+        if (_erDato(p.sluttdato)) {
           const igjen = _dagerFraIDag(p.sluttdato);
           neste = `<span class="sp-neste${igjen < 0 ? ' stille' : ''}" title="Sluttdato ${escapeHtml(_langDato(p.sluttdato))}">Slutt ${escapeHtml(_langDato(p.sluttdato))} · ${igjen < 0 ? 'passert' : escapeHtml(_tidTil(igjen))}</span>`;
-        } else if (t.id === 'langsiktig') {
-          const sist = _sistRørt(p), siden = sist ? -_dagerFraIDag(sist) : null;
-          const stille = siden != null && siden >= _STILLE_DAGER;
-          const tittel = sist ? 'Sist rørt ' + _tidSiden(siden) : '';
-          neste = p.nesteSteg
-            ? `<span class="sp-neste${stille ? ' stille' : ''}" title="${escapeHtml(tittel)}"><span class="sp-steg-hake" data-steg="${escapeHtml(p.id)}" role="button" aria-label="Kryss av neste steg" title="Ferdig med neste steg"></span>Neste: ${escapeHtml(p.nesteSteg)}</span>`
-            : (stille ? `<span class="sp-neste stille">Stille i ${escapeHtml(_tidSiden(siden).replace(/^for | siden$/g, ''))}</span>` : '');
         }
         html += `<button class="sp-lenke sp-prosjekt${valgt ? ' aktiv' : ''}" data-prosjekt="${escapeHtml(p.id)}">`
               + `<span class="sp-prikk" style="background:${_farge(p.farge, 'var(--blekk)')}"></span>`
@@ -4553,8 +4394,6 @@
     html += '<button class="sp-lenke sp-prosjekt sp-ny" data-nytt="1"><span class="sp-prikk" style="background:transparent;"></span><span>+ Nytt prosjekt</span></button>';
     sp.innerHTML = html;
     sp.onclick = e => {
-      const h = e.target.closest('[data-steg]');
-      if (h) { e.stopPropagation(); åpneStegModal(h.dataset.steg, true); return; }
       const b = e.target.closest('button');
       if (!b) return;
       if (b.dataset.fane) gåTilDel(b.dataset.fane);
@@ -5176,17 +5015,15 @@
     else bN.insertAdjacentHTML('beforeend', '<div class="status-tom">Ingen frister, milepæler eller leveranser de neste fire ukene.</div>');
   }
 
-  // ── Prosjektkortet (v6.7) ──
-  // Hvor prosjektet står: sluttdato og milepæler (frist), neste steg og sist
-  // rørt (langsiktig), de neste fristene (ansvarsområde), og de siste møtene.
-  // d er prosjektets data (fra _statusData), merknad en valgfri linje under navnet.
+  // ── Prosjektkortet ──
+  // d er prosjektets data (fra _statusData).
   // Prosjektkortet under Oversikt (v6.20): sluttdato, de tre neste to-doene og de
   // tre nærmeste milepælene, siste møter og en telling. Ikke mål, merknad eller
   // fremdrift. Det som ikke har noe å vise, vises ikke. Fra v6.21 er to-doene og
   // milepælene punkter uten dato, som åpner lista i prosjektet.
   function _lagStatusKort(p, d) {
     const linje = (html, kl) => { const el = document.createElement('div'); el.className = 'status-linje' + (kl ? ' ' + kl : ''); el.innerHTML = html; return el; };
-    const type = prosjektType(p), st = _prosjektStatus(p.id);
+    const st = _prosjektStatus(p.id);
     const k = document.createElement('div');
     k.className = 'status-kort';
     const hode = document.createElement('div');
@@ -5206,7 +5043,7 @@
     navn.onclick = () => åpneListe('todo');
     const red = document.createElement('button');
     red.className = 'status-rediger';
-    red.title = 'Type, mål og neste steg';
+    red.title = 'Navn, sluttdato og mål';
     red.innerHTML = _svgIkon('blyant', 15);
     red.onclick = () => åpneProsjektModal(p.id);
     // Notatene i Obsidian (v6.12), når prosjektet er koblet til en mappe i vaulten.
@@ -5222,7 +5059,7 @@
     } else hode.append(prikk, navn, red);
     k.appendChild(hode);
 
-    if (type === 'frist' && p.sluttdato) {
+    if (_erDato(p.sluttdato)) {
       const igjen = _dagerFraIDag(p.sluttdato);
       k.appendChild(igjen < 0
         ? linje(`Sluttdatoen ${escapeHtml(_langDato(p.sluttdato))} er passert`, 'over')
@@ -5320,6 +5157,33 @@
     }
     return null;
   }
+  // ── Kategoriene (v6.22) ──────────────────────────────────────────────────
+  // Kategoriene er ##-overskriftene i arbeidsoversikten, i notatets rekkefølge,
+  // de samme som fanene under Oversikt. Et prosjekt hører til overskriften der
+  // README-en står lenket første gang. Sidepanelet, prosjektvelgeren og
+  // Oversikt bruker denne ene funksjonen. Flytter du linja i Obsidian, flytter
+  // prosjektet seg med alt innhold neste gang notatet kommer gjennom køen.
+  // Prosjekter som ikke står i notatet, samles sist. Uten notatet: én gruppe
+  // uten navn. Kategorier uten prosjekter i appen er ikke med.
+  const UTENFOR_ARBEIDSOVERSIKTEN = 'Ikke i arbeidsoversikten';
+  function _kategoriGrupper(aktive) {
+    const dok = _oversiktDok();
+    if (!dok) return [{ navn: null, prosjekter: aktive }];
+    let { innledning, faner } = _oversiktFaner(dok);
+    if (!faner.length) faner = [{ navn: dok.tittel || 'Arbeidsoversikt', blokker: innledning }];
+    const plassert = new Set();
+    const grupper = faner.map(f => {
+      const prosjekter = [];
+      f.blokker.forEach(b => {
+        const p = _punktProsjekt(b, aktive);
+        if (p && !plassert.has(p.id)) { plassert.add(p.id); prosjekter.push(p); }
+      });
+      return { navn: f.navn, prosjekter };
+    }).filter(g => g.prosjekter.length);
+    const rest = aktive.filter(p => !plassert.has(p.id));
+    if (rest.length) grupper.push({ navn: UTENFOR_ARBEIDSOVERSIKTEN, prosjekter: rest, utenfor: true });
+    return grupper;
+  }
   function renderStatus() {
     const cont = document.getElementById('kalender-status-view');
     if (!cont) return;
@@ -5327,7 +5191,7 @@
     const aktive = prosjekter.filter(p => !p.arkivert);
     const data = _statusData(aktive);
     const dok = _oversiktDok();
-    if (!dok) { _oversiktEtterType(cont, aktive, data); return; }
+    if (!dok) { _oversiktUtenNotat(cont, aktive, data); return; }
     let { innledning, faner } = _oversiktFaner(dok);
     if (!faner.length) faner = [{ navn: dok.tittel || 'Arbeidsoversikt', blokker: innledning }];
     const vaultBoks = blokker => _lagVaultInnhold({ ...dok, blokker, oppdatert: null });
@@ -5383,9 +5247,7 @@
     cont.appendChild(innhold);
 
     // Aktive prosjekter som ikke står i notatet, ville ellers vært usynlige her.
-    const plassert = new Set();
-    faner.forEach(f => f.blokker.forEach(b => { const tr = _punktProsjekt(b, aktive); if (tr) plassert.add(tr.id); }));
-    const utenfor = aktive.filter(p => !plassert.has(p.id));
+    const utenfor = (_kategoriGrupper(aktive).find(g => g.utenfor) || { prosjekter: [] }).prosjekter;
     if (utenfor.length) {
       const u = document.createElement('div');
       u.className = 'oversikt-utenfor';
@@ -5397,30 +5259,20 @@
     fot.classList.add('oversikt-fot');
     cont.appendChild(fot);
   }
-  // Uten arbeidsoversikten: kortene etter type, som Status før v6.18.
-  function _oversiktEtterType(cont, aktive, data) {
-    cont.insertAdjacentHTML('beforeend', '<div class="oversikt-utenfor">Fanene kommer fra arbeidsoversikten i vaulten (notatet med <code>oversikt: true</code>). Til den er kommet, står prosjektene etter type.</div>');
-    const band = (tittel, telling) => _statusBand(cont, tittel, telling);
-    const kort = p => _lagStatusKort(p, data.get(p.id));
-    ['frist', 'langsiktig', 'ansvar'].forEach(typeId => {
-      const t = PROSJEKTTYPER.find(x => x.id === typeId);
-      const ps = aktive.filter(p => prosjektType(p) === typeId);
-      const b = band(t.flertall, ps.length ? String(ps.length).padStart(2, '0') : '');
-      if (ps.length) {
-        const grid = document.createElement('div');
-        grid.className = 'status-grid';
-        ps.forEach(p => grid.appendChild(kort(p)));
-        b.appendChild(grid);
-      } else {
-        b.insertAdjacentHTML('beforeend', `<div class="status-tom">Ingen ${typeId === 'ansvar' ? 'ansvarsområder' : typeId === 'frist' ? 'prosjekter med frist' : 'langsiktige prosjekter'} ennå.</div>`);
-      }
-      const ny = document.createElement('button');
-      ny.className = 'status-mangler';
-      ny.style.marginTop = '0.875rem';
-      ny.textContent = { frist: '+ Nytt prosjekt med frist', langsiktig: '+ Nytt langsiktig prosjekt', ansvar: '+ Nytt ansvarsområde' }[typeId];
-      ny.onclick = () => åpneProsjektModal(null, typeId);
-      b.appendChild(ny);
-    });
+  // Uten arbeidsoversikten (f.eks. før den er kommet til en ny enhet): alle
+  // prosjektkortene i ett rutenett.
+  function _oversiktUtenNotat(cont, aktive, data) {
+    cont.insertAdjacentHTML('beforeend', '<div class="oversikt-utenfor">Fanene og kategoriene kommer fra arbeidsoversikten i vaulten (notatet med <code>oversikt: true</code>). Til den er kommet, står alle prosjektene her.</div>');
+    const grid = document.createElement('div');
+    grid.className = 'status-grid';
+    aktive.forEach(p => grid.appendChild(_lagStatusKort(p, data.get(p.id))));
+    cont.appendChild(grid);
+    const ny = document.createElement('button');
+    ny.className = 'status-mangler';
+    ny.style.marginTop = '0.875rem';
+    ny.textContent = '+ Nytt prosjekt';
+    ny.onclick = () => åpneProsjektModal(null);
+    cont.appendChild(ny);
   }
 
   // Generer 2-4 logiske zoom-nivåer (måneder) basert på prosjektlengden
@@ -7025,7 +6877,6 @@
     { id: 'periode',   navn: 'Frister i perioden' },
     { id: 'venter',    navn: 'Venter på svar' },
     { id: 'utenfrist', navn: 'Uten frist' },
-    { id: 'neste',     navn: 'Neste steg i prosjektene' },
     { id: 'moter',     navn: 'Siste møter', kilde: 'vaulten' },
   ];
   const START_OPPGAVEMODULER = ['forfalt', 'periode', 'venter', 'utenfrist'];
@@ -7196,38 +7047,6 @@
     body.appendChild(hint);
   }
 
-  // Neste steg i prosjektene som Start viser (prosjekter med frist og langsiktige).
-  function _lagNesteStegModul(ids) {
-    const ps = prosjekter.filter(p => !p.arkivert && ids.includes(p.id) && _harNesteSteg(p) && p.nesteSteg);
-    if (!ps.length) return null;
-    const c = document.createElement('div');
-    c.className = 'kort-container start-modul';
-    c.appendChild(_gruppeEtikett('Neste steg', ps.length, ps.length === 1 ? 'prosjekt' : 'prosjekter'));
-    ps.forEach(p => {
-      const farge = _farge(p.farge, 'var(--blekk)');
-      const row = document.createElement('div');
-      row.className = 'todo-kort';
-      row.title = 'Endre neste steg';
-      row.onclick = () => åpneStegModal(p.id, false);
-      const hake = document.createElement('div');
-      hake.className = 'start-hake';
-      hake.style.setProperty('--kat', farge);
-      hake.title = 'Ferdig med dette steget';
-      hake.setAttribute('role', 'button');
-      hake.setAttribute('aria-label', 'Kryss av: ' + p.nesteSteg);
-      hake.onclick = e => { e.stopPropagation(); åpneStegModal(p.id, true); };
-      const tekst = document.createElement('div');
-      tekst.className = 'start-tekst';
-      tekst.textContent = p.nesteSteg;
-      const chip = document.createElement('span');
-      chip.className = 'start-prosjekt';
-      chip.textContent = p.navn;
-      chip.style.setProperty('--kat', farge);
-      row.append(hake, tekst, chip);
-      c.appendChild(row);
-    });
-    return c;
-  }
   // De seks nyeste møtene i prosjektene som Start viser. Et møte som hører til
   // flere prosjekter (en mappe inne i en annen), står bare én gang.
   function _lagMoterModul(ids, flere) {
@@ -7613,7 +7432,6 @@
     const lag = {
       plan:     () => _lagPlanModul(_dagensPlan(fd)),
       briefing: () => _lagBriefingStart(),
-      neste:    () => _lagNesteStegModul(ids),
       moter:    () => _lagMoterModul(ids, isMulti),
     };
     const vault = _vaultData();
@@ -12135,78 +11953,84 @@
       alle.onclick = e => { e.stopPropagation(); meny.style.display = 'none'; settAlleModus(true); };
       meny.appendChild(alle);
     }
-    aktiveP.forEach(p => {
-      const el = document.createElement('div');
-      el.className = 'meny-valg' + (p.id === aktivtProsjektId && !_alleAktiv() ? ' valgt' : '');
-      const dot = document.createElement('span');
-      dot.className = 'prikk';
-      dot.style.setProperty('--kat', p.farge);
-      el.appendChild(dot);
-      el.appendChild(document.createTextNode(p.navn));
-      if (p.id === aktivtProsjektId && !_alleAktiv()) {
-        const check = document.createElement('span');
-        check.className = 'meny-hake';
-        check.textContent = '✓';
-        el.appendChild(check);
+    // Samme kategorier som sidepanelet (v6.22).
+    const grupper = _kategoriGrupper(aktiveP);
+    grupper.forEach(gr => {
+      if (gr.navn && (grupper.length > 1 || gr.utenfor)) {
+        const g = document.createElement('div');
+        g.className = 'meny-gruppe';
+        g.textContent = gr.navn;
+        meny.appendChild(g);
       }
-      el.onclick = e => { e.stopPropagation(); meny.style.display = 'none'; if (_alleModus) settAlleModus(false); if (p.id !== aktivtProsjektId) byttProsjekt(p.id); };
-      meny.appendChild(el);
+      gr.prosjekter.forEach(p => _prosjektMenyValg(meny, p));
     });
     meny.style.display = 'block';
     // Lukk menyen ved klikk utenfor
     const lukkHandler = e => { if (!meny.contains(e.target) && !e.target.closest('.logo')) { meny.style.display = 'none'; document.removeEventListener('click', lukkHandler); }};
     setTimeout(() => document.addEventListener('click', lukkHandler), 0);
   }
+  function _prosjektMenyValg(meny, p) {
+    const el = document.createElement('div');
+    el.className = 'meny-valg' + (p.id === aktivtProsjektId && !_alleAktiv() ? ' valgt' : '');
+    const dot = document.createElement('span');
+    dot.className = 'prikk';
+    dot.style.setProperty('--kat', _farge(p.farge, 'var(--blekk)'));
+    el.appendChild(dot);
+    el.appendChild(document.createTextNode(p.navn));
+    if (p.id === aktivtProsjektId && !_alleAktiv()) {
+      const check = document.createElement('span');
+      check.className = 'meny-hake';
+      check.textContent = '✓';
+      el.appendChild(check);
+    }
+    el.onclick = e => { e.stopPropagation(); meny.style.display = 'none'; if (_alleModus) settAlleModus(false); if (p.id !== aktivtProsjektId) byttProsjekt(p.id); };
+    meny.appendChild(el);
+  }
 
   function visNyttProsjektDialog() {
     åpneProsjektModal(null);
   }
 
-  // ── Prosjektskjemaet (v6.7): navn, type, sluttdato, mål og neste steg ──
-  // pid = null lager et nytt prosjekt, med nyType ferdig valgt.
+  // ── Prosjektskjemaet (v6.22): navn, sluttdato og mål ─────────────────────
+  // Kategorien velges ikke her: vinduet sier hvor prosjektet står i
+  // arbeidsoversikten og lenker til notatet. pid = null lager et nytt prosjekt.
   let _pmProsjektId = null;
-  function åpneProsjektModal(pid, nyType) {
+  function åpneProsjektModal(pid) {
     const p = pid ? prosjekter.find(x => x.id === pid) : null;
     if (pid && !p) return;
     _pmProsjektId = p ? p.id : null;
-    const type = p ? prosjektType(p) : (nyType || 'frist');
     document.getElementById('prosjektModalTittel').textContent = p ? 'Prosjekt' : 'Nytt prosjekt';
     document.getElementById('pmNavn').value = p ? (p.navn || '') : '';
-    document.getElementById('pmSlutt').value = (p && p.sluttdato) || '';
+    document.getElementById('pmSlutt').value = (p && _erDato(p.sluttdato)) ? p.sluttdato : '';
     document.getElementById('pmMaal').value = (p && p.maal) || '';
-    document.getElementById('pmNeste').value = (p && p.nesteSteg) || '';
-    const typer = document.getElementById('pmTyper');
-    typer.innerHTML = '';
-    PROSJEKTTYPER.forEach(t => {
-      const lbl = document.createElement('label');
-      lbl.className = 'pm-type';
-      const r = document.createElement('input');
-      r.type = 'radio'; r.name = 'pmType'; r.value = t.id; r.checked = t.id === type;
-      r.onchange = _pmVisSlutt;
-      const navn = document.createElement('span'); navn.className = 'pm-type-navn'; navn.textContent = t.navn;
-      const om = document.createElement('span'); om.className = 'pm-type-om'; om.textContent = t.om;
-      lbl.append(r, navn, om);
-      typer.appendChild(lbl);
-    });
-    _pmVisSlutt();
+    _pmVisKategori(p);
     document.getElementById('prosjektModal').classList.add('vis');
-    setTimeout(() => document.getElementById(p ? 'pmNeste' : 'pmNavn').focus(), 50);
+    setTimeout(() => document.getElementById('pmNavn').focus(), 50);
   }
-  function _pmValgtType() {
-    return document.querySelector('#pmTyper input[name="pmType"]:checked')?.value || 'ansvar';
-  }
-  function _pmVisSlutt() {
-    document.getElementById('pmSluttFelt').style.display = _pmValgtType() === 'frist' ? '' : 'none';
+  function _pmVisKategori(p) {
+    const el = document.getElementById('pmKategori');
+    el.textContent = '';
+    const dok = _oversiktDok();
+    const gr = p && dok ? _kategoriGrupper(prosjekter.filter(x => !x.arkivert)).find(g => g.prosjekter.includes(p)) : null;
+    if (gr && !gr.utenfor) el.append('Kategori: ' + gr.navn + '. ');
+    el.append(p ? (gr && !gr.utenfor ? 'Flytt linja i ' : 'Står ikke i ') : 'Kategorien får det når README-en står lenket i ');
+    const href = dok ? _vaultLenke(dok.sti, dok.vault) : null;
+    if (href) {
+      const a = document.createElement('a');
+      a.className = 'vault-lenke';
+      a.href = href;
+      a.textContent = 'arbeidsoversikten';
+      el.append(a);
+    } else el.append('arbeidsoversikten');
+    el.append(p && gr && !gr.utenfor ? ' for å bytte kategori.' : '.');
   }
   function lagreProsjektModal() {
     const navn = document.getElementById('pmNavn').value.trim();
     if (!navn) { document.getElementById('pmNavn').focus(); return; }
-    const type = _pmValgtType();
+    const slutt = document.getElementById('pmSlutt').value;
     const felt = {
-      type,
-      sluttdato: type === 'frist' ? (document.getElementById('pmSlutt').value || null) : null,
+      sluttdato: _erDato(slutt) ? slutt : null,
       maal: document.getElementById('pmMaal').value.trim() || null,
-      nesteSteg: document.getElementById('pmNeste').value.trim() || null,
     };
     lukkModal('prosjektModal');
     if (!_pmProsjektId) {
@@ -12215,11 +12039,11 @@
     }
     const p = prosjekter.find(x => x.id === _pmProsjektId);
     if (!p) return;
-    const før = JSON.stringify([p.type || null, p.sluttdato || null, p.maal || null, p.nesteSteg || null]);
+    const før = JSON.stringify([p.sluttdato || null, p.maal || null]);
     p.navn = navn;
     Object.assign(p, felt);
-    if (JSON.stringify([felt.type, felt.sluttdato, felt.maal, felt.nesteSteg]) !== før) p.endret = _lokalDatoStr();
-    // Et prosjekt du har gitt type eller mål, er ikke lenger en tom plassholder.
+    if (JSON.stringify([felt.sluttdato, felt.maal]) !== før) p.endret = _lokalDatoStr();
+    // Et prosjekt du har gitt sluttdato eller mål, er ikke lenger en tom plassholder.
     delete p.auto;
     lagreProsjekter();
     if (p.id === aktivtProsjektId) oppdaterProsjektTittel();
@@ -13019,9 +12843,10 @@
   //     tidligere plan for samme dato (kryss i gjort[] beholdes for blokker med
   //     samme tekst); fjern:true tar planen bort. Hører ikke
   //     til noe prosjekt og utføres derfor utenfor prosjektsveipene.
-  //   { type:'prosjekt', navn, prosjektType?, sluttdato?, maal?, nesteSteg? }
+  //   { type:'prosjekt', navn, sluttdato?, maal? }
   //     (nivå 4) lager prosjektet, eller setter de oppgitte feltene på et som
-  //     finnes med samme navn. prosjektType: 'ansvar'|'frist'|'langsiktig'.
+  //     finnes med samme navn. prosjektType og nesteSteg fra eldre verktøy
+  //     overses fra v6.22 (kategorien står i arbeidsoversikten).
   //   { type:'slettProsjekt', prosjektId }  (nivå 4) sletter prosjektet, men
   //     bare hvis det er helt tomt (ingen to-dos, milepæler eller leveranser,
   //     verken i skyen eller lokalt). Begge utføres utenfor prosjektsveipene.
@@ -13141,12 +12966,11 @@
     const tekst = (v, n) => String(v == null ? '' : v).trim().slice(0, n);
     const navn = tekst(r.navn, 80);
     if (!navn) return 'ugyldig';
+    // Fra v6.22: bare sluttdato og mål. prosjektType og nesteSteg fra eldre
+    // verktøy overses (kategorien står i arbeidsoversikten).
     const felt = {};
-    if (['ansvar', 'frist', 'langsiktig'].includes(r.prosjektType)) felt.type = r.prosjektType;
-    if (typeof r.sluttdato === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(r.sluttdato)) felt.sluttdato = r.sluttdato;
-    if (felt.type && felt.type !== 'frist') felt.sluttdato = null;
+    if (_erDato(r.sluttdato)) felt.sluttdato = r.sluttdato;
     if (tekst(r.maal, 400)) felt.maal = tekst(r.maal, 400);
-    if (tekst(r.nesteSteg, 200)) felt.nesteSteg = tekst(r.nesteSteg, 200);
     return window._prosjektFraKø('inn_' + dokId, navn, felt) ? 'endret' : 'uendret';
   }
 
