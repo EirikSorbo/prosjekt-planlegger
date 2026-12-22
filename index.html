@@ -2770,7 +2770,7 @@
 </div>
 
 <!-- Synlig versjonsnummer (bump ved hver endring, samme nummer som commit-tittelen) -->
-<div class="versjon">Prosjekt-planlegger v6.27</div>
+<div class="versjon">Prosjekt-planlegger v6.28</div>
 
 <!-- Modal: Kategorioversikt -->
 <div class="modal-overlay" id="katOversiktModal">
@@ -5551,7 +5551,8 @@
 
   // Oppsummeringssiden. For et prosjekt: sluttdato og en telling øverst,
   // så to-dos (og det som venter på svar), milepæler, leveranser, møter fra
-  // vaulten, det som er gjort nylig og underpunktene i arbeidsoversikten.
+  // vaulten, docs i Claude og underpunktene i arbeidsoversikten. «Gjort
+  // nylig» er tatt bort (v6.28, brukerens ønske).
   // To-dos og milepæler vises alltid (med «Ingen …» når de er tomme), resten
   // bare når det finnes noe. Radene åpner lista i prosjektet. For en linje som
   // ikke er et prosjekt: underpunktene og lenken til Obsidian.
@@ -5810,15 +5811,6 @@
     }
 
     if (docs.length) grid.appendChild(docsSeksjon());
-
-    // Gjort nylig: fullført-loggen i prosjektet, nyeste først
-    const logg = _parseSafe(_lsLes('lp_' + p.id + '_flog'), []);
-    const gjort = (Array.isArray(logg) ? logg : []).filter(x => x && _erDato(x.dato) && typeof x.tittel === 'string' && x.tittel)
-      .map((x, i) => [x, i]).sort((a, b) => b[0].dato.localeCompare(a[0].dato) || b[1] - a[1]).map(x => x[0]).slice(0, 5);
-    if (gjort.length) {
-      const sG = seksjon('Gjort nylig', '', null);
-      gjort.forEach(x => rad(sG, _moteDato(x.dato), x.tittel, { dempet: true, ekstra: x.type === 'oppgave' ? 'milepæl' : '' }));
-    }
 
     if (el.underpunkter.length) grid.appendChild(notatSeksjon());
     side.appendChild(grid);
